@@ -1,0 +1,245 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../../helpers/utils', () => ({
+  getConfigValue: <T>(key: string, defaultValue?: T): T => {
+    const win = (globalThis as { window?: { plugNmeetConfig?: Record<string, unknown> } }).window;
+    const val = win?.plugNmeetConfig?.[key];
+    return (val !== undefined && val !== null ? val : defaultValue) as T;
+  },
+}));
+
+import {
+  buildInRoomIdSet,
+  canInviteParticipants,
+  getInviteParticipantsConfig,
+  IInviteContext,
+  IInviteParticipantsConfig,
+  MOCK_INVITE_CANDIDATES,
+  searchInviteCandidates,
+  submitInviteParticipants,
+} from '../inviteService';
+
+const baseContext: IInviteContext = {
+  roomId: 'oa-mtg-001',
+  roomSid: 'sid-001',
+  roomTitle: '周例会',
+  token: 'pnm-jwt-token',
+  inviter: {
+    user_id: 'u-1001',
+    ex_user_id: 'oa-emp-1001',
+    name: '张三',
+  },
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  delete (globalThis as { window?: unknown }).window;
+});
+
+describe('getInviteParticipantsConfig & canInviteParticipants', () => {
+  it('defaults to disabled and adminOnly when config is missing', () => {
+    const cfg = getInviteParticipantsConfig();
+    expect(cfg.enabled).toBe(false);
+    expect(cfg.adminOnly).toBe(true);
+    expect(canInviteParticipants(true, cfg)).toBe(false);
+  });
+
+  it('respects adminOnly flag when enabled', () => {
+    const adminOnlyCfg: IInviteParticipantsConfig = {
+      enabled: true,
+      adminOnly: true,
+      searchUsersUrl: '',
+      inviteUsersUrl: '',
+      authHeaderName: 'Authorization',
+      authTokenPrefix: 'Bearer ',
+      useMock: true,
+    };
+    expect(canInviteParticipants(true, adminOnlyCfg)).toBe(true);
+    expect(canInviteParticipants(false, adminOnlyCfg)).toBe(false);
+
+    const openCfg = { ...adminOnlyCfg, adminOnly: false };
+    expect(canInviteParticipants(false, openCfg)).toBe(true);
+  });
+
+  it('reads window.plugNmeetConfig.inviteParticipants', () => {
+    (globalThis as { window?: unknown }).window = {
+      plugNmeetConfig: {
+        inviteParticipants: {
+          enabled: true,
+          adminOnly: false,
+          searchUsersUrl: ' https://oa.example.com/users ',
+          inviteUsersUrl: ' https://oa.example.com/invite ',
+          authHeaderName: 'X-Auth',
+          authTokenPrefix: '',
+          useMock: true,
+        },
+      },
+    };
+
+    const cfg = getInviteParticipantsConfig();
+    expect(cfg).toEqual({
+      enabled: true,
+      adminOnly: false,
+      searchUsersUrl: 'https://oa.example.com/users',
+      inviteUsersUrl: 'https://oa.example.com/invite',
+      authHeaderName: 'X-Auth',
+      authTokenPrefix: '',
+      useMock: true,
+    });
+  });
+});
+
+describe('buildInRoomIdSet', () => {
+  it('collects both userId and metadata.exUserId', () => {
+    const set = buildInRoomIdSet([
+      { userId: 'u-1', metadata: { exUserId: 'oa-1' } as any },
+      { userId: 'u-2', metadata: {} as any },
+    ]);
+    expect(set.has('u-1')).toBe(true);
+    expect(set.has('oa-1')).toBe(true);
+    expect(set.has('u-2')).toBe(true);
+    expect(set.has('oa-2')).toBe(false);
+  });
+});
+
+describe('searchInviteCandidates', () => {
+  it('filters mock candidates by name, id or department', async () => {
+    const cfg: IInviteParticipantsConfig = {
+      enabled: true,
+      adminOnly: true,
+      searchUsersUrl: '',
+      inviteUsersUrl: '',
+      authHeaderName: 'Authorization',
+      authTokenPrefix: 'Bearer ',
+      useMock: true,
+    };
+
+    const all = await searchInviteCandidates('', baseContext, undefined, cfg);
+    expect(all).toHaveLength(MOCK_INVITE_CANDIDATES.length);
+
+    const byDept = await searchInviteCandidates('信息中心', baseContext, undefined, cfg);
+    expect(byDept).toEqual([expect.objectContaining({ user_id: 'oa-emp-1002', name: '李四' })]);
+  });
+
+  it('throws when searchUsersUrl is missing in non-mock mode', async () => {
+    const cfg: IInviteParticipantsConfig = {
+      enabled: true,
+      adminOnly: true,
+      searchUsersUrl: '',
+      inviteUsersUrl: '',
+      authHeaderName: 'Authorization',
+      authTokenPrefix: 'Bearer ',
+      useMock: false,
+    };
+    await expect(searchInviteCandidates('张', baseContext, undefined, cfg)).rejects.toThrow(
+      'searchUsersUrl is not configured',
+    );
+  });
+
+  it('sends query params and Authorization header to OA search endpoint', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: true,
+          users: [{ user_id: 'oa-2001', name: '孙八', department: '法务部' }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const cfg: IInviteParticipantsConfig = {
+      enabled: true,
+      adminOnly: true,
+      searchUsersUrl: 'https://oa.example.com/api/users/search',
+      inviteUsersUrl: '',
+      authHeaderName: 'Authorization',
+      authTokenPrefix: 'Bearer ',
+      useMock: false,
+    };
+
+    const list = await searchInviteCandidates('孙', baseContext, undefined, cfg);
+    expect(list).toEqual([
+      { user_id: 'oa-2001', name: '孙八', department: '法务部', avatar: undefined },
+    ]);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [reqUrl, reqInit] = fetchSpy.mock.calls[0];
+    const parsed = new URL(String(reqUrl));
+    expect(parsed.origin + parsed.pathname).toBe('https://oa.example.com/api/users/search');
+    expect(parsed.searchParams.get('keyword')).toBe('孙');
+    expect(parsed.searchParams.get('room_id')).toBe('oa-mtg-001');
+    expect(parsed.searchParams.get('room_sid')).toBe('sid-001');
+    expect((reqInit?.headers as Record<string, string> | undefined)?.Authorization).toBe(
+      'Bearer pnm-jwt-token',
+    );
+  });
+});
+
+describe('submitInviteParticipants', () => {
+  it('posts standard payload to OA invite endpoint', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ status: true, msg: '已通知' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    const cfg: IInviteParticipantsConfig = {
+      enabled: true,
+      adminOnly: true,
+      searchUsersUrl: '',
+      inviteUsersUrl: 'https://oa.example.com/api/meetings/invite',
+      authHeaderName: 'Authorization',
+      authTokenPrefix: 'Bearer ',
+      useMock: false,
+    };
+
+    const res = await submitInviteParticipants(
+      [{ user_id: 'oa-emp-1002', name: '李四', department: '信息中心' }],
+      baseContext,
+      cfg,
+    );
+
+    expect(res).toEqual({ status: true, msg: '已通知' });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [reqUrl, reqInit] = fetchSpy.mock.calls[0];
+    expect(reqUrl).toBe('https://oa.example.com/api/meetings/invite');
+    expect(reqInit?.method).toBe('POST');
+    expect((reqInit?.headers as Record<string, string> | undefined)?.Authorization).toBe(
+      'Bearer pnm-jwt-token',
+    );
+    expect(JSON.parse(String(reqInit?.body))).toEqual({
+      room_id: 'oa-mtg-001',
+      room_sid: 'sid-001',
+      room_title: '周例会',
+      inviter: baseContext.inviter,
+      invitees: [{ user_id: 'oa-emp-1002', name: '李四', department: '信息中心' }],
+    });
+  });
+
+  it('returns status false when OA responds with business error', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ status: false, msg: '无权限邀请' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    const cfg: IInviteParticipantsConfig = {
+      enabled: true,
+      adminOnly: true,
+      searchUsersUrl: '',
+      inviteUsersUrl: 'https://oa.example.com/api/meetings/invite',
+      authHeaderName: 'Authorization',
+      authTokenPrefix: 'Bearer ',
+      useMock: false,
+    };
+
+    const res = await submitInviteParticipants(
+      [{ user_id: 'oa-emp-1002', name: '李四' }],
+      baseContext,
+      cfg,
+    );
+    expect(res).toEqual({ status: false, msg: '无权限邀请' });
+  });
+});

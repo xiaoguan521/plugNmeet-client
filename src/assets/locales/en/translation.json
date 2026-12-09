@@ -268,6 +268,23 @@
     "breakout-room-tab": "Breakout Rooms",
     "me": "(me)",
     "search-participant": "Search for Participant",
+    "invite": {
+      "open": "Invite Participants",
+      "title": "Invite Participants",
+      "search-placeholder": "Search by name, ID or department",
+      "loading": "Loading users...",
+      "empty": "No users found",
+      "already-in-room": "In meeting",
+      "send": "Send Invite ({{count}})",
+      "sending": "Sending...",
+      "retry": "Retry",
+      "remove-selected": "Remove {{name}}",
+      "submit-success": "Invitation sent to {{count}} participant(s)",
+      "submit-failed": "Failed to send invitation. Please try again.",
+      "search-failed": "Failed to load user list. Please try again.",
+      "not-configured": "OA invite API URL is not configured in config.js",
+      "mock-hint": "Running in local mock mode (useMock) for preview and testing"
+    },
     "picker": {
       "open": "Pick a Random Participant",
       "title": "Pick a Random Participant",

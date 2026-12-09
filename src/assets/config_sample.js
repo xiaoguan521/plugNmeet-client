@@ -121,4 +121,15 @@ window.plugNmeetConfig = {
   // A higher value requires a louder input to trigger the speaking indicator.
   // Default: 0.1.
   // speakingThreshold: 0.1,
+
+  // Optional: Invite participants into the meeting via external OA backend.
+  /*inviteParticipants: {
+    enabled: false,
+    adminOnly: true,
+    searchUsersUrl: '',
+    inviteUsersUrl: '',
+    authHeaderName: 'Authorization',
+    authTokenPrefix: 'Bearer ',
+    useMock: false,
+  },*/
 };

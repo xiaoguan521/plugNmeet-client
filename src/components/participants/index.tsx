@@ -7,9 +7,12 @@ import RemoveParticipantAlertModal, {
   IRemoveParticipantAlertModalData,
 } from './removeParticipantAlertModal';
 import RandomPickerModal from './randomPickerModal';
+import InviteParticipantModal from './inviteParticipantModal';
+import { canInviteParticipants } from './inviteService';
 import { SearchIconSVG } from '../../assets/Icons/SearchIconSVG';
 import { CloseIconSVG } from '../../assets/Icons/CloseIconSVG';
 import { ShuffleIconSVG } from '../../assets/Icons/ShuffleIconSVG';
+import { UserPlusIconSVG } from '../../assets/Icons/UserPlusIconSVG';
 
 import { store, useAppDispatch, useAppSelector } from '../../store';
 import { selectVisibleParticipants } from '../../store/slices/participantSlice';
@@ -22,18 +25,22 @@ const ParticipantsComponent = () => {
   const [removeParticipantData, setRemoveParticipantData] =
     useState<IRemoveParticipantAlertModalData>();
   const [showRandomPicker, setShowRandomPicker] = useState<boolean>(false);
+  const [showInviteModal, setShowInviteModal] = useState<boolean>(false);
   const [highlightedUserId, setHighlightedUserId] = useState<string>();
 
-  const { currentUser, currentIsAdmin, currentUserUserId, allowViewOtherUsers } = useMemo(() => {
-    const session = store.getState().session;
-    const currentUser = session.currentUser;
-    return {
-      currentUser,
-      currentIsAdmin: !!currentUser?.metadata?.isAdmin,
-      currentUserUserId: currentUser?.userId,
-      allowViewOtherUsers: !!session.currentRoom.metadata?.roomFeatures?.allowViewOtherUsersList,
-    };
-  }, []);
+  const { currentUser, currentIsAdmin, currentUserUserId, allowViewOtherUsers, canInvite } =
+    useMemo(() => {
+      const session = store.getState().session;
+      const currentUser = session.currentUser;
+      const isAdmin = !!currentUser?.metadata?.isAdmin;
+      return {
+        currentUser,
+        currentIsAdmin: isAdmin,
+        currentUserUserId: currentUser?.userId,
+        allowViewOtherUsers: !!session.currentRoom.metadata?.roomFeatures?.allowViewOtherUsersList,
+        canInvite: canInviteParticipants(isAdmin),
+      };
+    }, []);
 
   const participants = useAppSelector((state) =>
     selectVisibleParticipants(
@@ -71,6 +78,10 @@ const ParticipantsComponent = () => {
   const closeRandomPicker = useCallback(() => {
     setShowRandomPicker(false);
     setHighlightedUserId(undefined);
+  }, []);
+
+  const closeInviteModal = useCallback(() => {
+    setShowInviteModal(false);
   }, []);
 
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -121,16 +132,31 @@ const ParticipantsComponent = () => {
               total: participants.length,
             })}
           </p>
-          {currentIsAdmin && (
-            <button
-              type="button"
-              aria-label={t('left-panel.picker.open').toString()}
-              title={t('left-panel.picker.open').toString()}
-              className="shrink-0 ms-auto me-7 inline-flex items-center justify-center w-7 h-7 rounded-lg text-Gray-600 dark:text-white hover:bg-Gray-100 dark:hover:bg-Gray-800 transition-colors duration-200 cursor-pointer focus-ring"
-              onClick={() => setShowRandomPicker(true)}
-            >
-              <ShuffleIconSVG />
-            </button>
+          {(canInvite || currentIsAdmin) && (
+            <div className="shrink-0 ms-auto me-8 md:me-7 flex items-center gap-1.5 md:gap-1">
+              {canInvite && (
+                <button
+                  type="button"
+                  aria-label={t('left-panel.invite.open').toString()}
+                  title={t('left-panel.invite.open').toString()}
+                  className="inline-flex items-center justify-center w-9 h-9 md:w-7 md:h-7 rounded-lg text-Gray-600 dark:text-white hover:bg-Gray-100 dark:hover:bg-Gray-800 transition-colors duration-200 cursor-pointer focus-ring"
+                  onClick={() => setShowInviteModal(true)}
+                >
+                  <UserPlusIconSVG />
+                </button>
+              )}
+              {currentIsAdmin && (
+                <button
+                  type="button"
+                  aria-label={t('left-panel.picker.open').toString()}
+                  title={t('left-panel.picker.open').toString()}
+                  className="inline-flex items-center justify-center w-9 h-9 md:w-7 md:h-7 rounded-lg text-Gray-600 dark:text-white hover:bg-Gray-100 dark:hover:bg-Gray-800 transition-colors duration-200 cursor-pointer focus-ring"
+                  onClick={() => setShowRandomPicker(true)}
+                >
+                  <ShuffleIconSVG />
+                </button>
+              )}
+            </div>
           )}
         </div>
         <div className="search-participants-wrap h-[55px] flex items-center px-3 3xl:px-5 border-y border-Gray-200 dark:border-Gray-800">
@@ -184,6 +210,8 @@ const ParticipantsComponent = () => {
           onClose={closeRandomPicker}
         />
       )}
+
+      {canInvite && showInviteModal && <InviteParticipantModal onClose={closeInviteModal} />}
     </div>
   );
 };
