@@ -6,6 +6,7 @@ import { breakoutRoomApi } from '../../../store/services/breakoutRoomApi';
 import { addUserNotification } from '../../../store/slices/roomSettingsSlice';
 import { setReturningToMainRoom } from '../../../store/slices/breakoutRoomSlice';
 import i18n from '../../../helpers/i18n';
+import { setSkipLandingOnce } from '../../landing/skipLandingOnce';
 
 /**
  * Build the app URL for a fresh access token, reusing the current page's path
@@ -13,6 +14,7 @@ import i18n from '../../../helpers/i18n';
  * redirecting the current tab to this URL switches rooms in-place.
  */
 export const buildAccessTokenUrl = (token: string): string => {
+  setSkipLandingOnce();
   const searchParams = new URLSearchParams(window.location.search);
   searchParams.set('access_token', token);
   return (

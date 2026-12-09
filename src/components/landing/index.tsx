@@ -16,11 +16,13 @@ import { useMediaDevices } from './hooks/useMediaDevices';
 import { MicrophoneOff } from '../../assets/Icons/MicrophoneOff';
 import { CameraOff } from '../../assets/Icons/CameraOff';
 import { LoadingIcon } from '../../assets/Icons/Loading';
+import { shouldSkipLandingPage } from './skipLandingOnce';
 
 import MicrophoneIcon from './microphone';
 import WebcamIcon from './webcam';
 import WebcamPreview from '../footer/modals/webcam/webcamPreview';
 import MicrophoneModal from '../footer/modals/microphone';
+import Loading from '../extra-pages/Loading';
 import { isHybridMode } from '../../helpers/nativeBridge';
 import useLogo from '../../helpers/hooks/useLogo';
 
@@ -52,6 +54,16 @@ const Landing = ({ setIsAppReady, roomConnectionStatus }: StartupJoinModalProps)
 
   const hybrid = isHybridMode();
   const logo = useLogo();
+  // Read once at mount. The recorder/RTMP bot and waiting-room users must always get the landing page;
+  // everyone else skips it when disabled or after a room switch.
+  const [skipLanding] = useState(() => {
+    const session = store.getState().session;
+    return shouldSkipLandingPage({
+      isRecorder: session.currentUser?.isRecorder,
+      waitingRoomActive: session.currentRoom.metadata?.roomFeatures?.waitingRoomFeatures?.isActive,
+      waitForApproval: session.currentUser?.metadata?.waitForApproval,
+    });
+  });
 
   const isStartup = useAppSelector((state) => state.session.isStartup);
   const waitForApproval = useAppSelector(
@@ -101,6 +113,15 @@ const Landing = ({ setIsAppReady, roomConnectionStatus }: StartupJoinModalProps)
         break;
     }
   }, [roomConnectionStatus, t, dispatch, setIsAppReady]);
+
+  // A skipped landing page connects straight away; waiting-room users are never skipped.
+  useEffect(() => {
+    if (!skipLanding || isReadyToConn || waitForApproval) {
+      return;
+    }
+    setShowLoadingMsg(t('landing.connecting-media-server'));
+    setIsReadyToConn(true);
+  }, [t, waitForApproval, isReadyToConn, skipLanding]);
 
   useEffect(() => {
     if (waitForApproval) {
@@ -196,6 +217,13 @@ const Landing = ({ setIsAppReady, roomConnectionStatus }: StartupJoinModalProps)
     enableMicAndOpenPicker,
     enableBothQuick,
   ]);
+
+  // Render the plain loading page from the first paint when skipping, but never hide the waiting-room view.
+  if (skipLanding && !waitForApproval) {
+    return isStartup ? (
+      <Loading text={showLoadingMsg ?? t('landing.connecting-media-server')} />
+    ) : null;
+  }
 
   return (
     isStartup && (
