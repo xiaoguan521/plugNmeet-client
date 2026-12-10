@@ -264,7 +264,11 @@ const RecordingIcon = () => {
       >
         <div className={innerDivClasses}>
           <span className="tooltip">{tooltipText}</span>
-          <i className="pnm-rec text-[11px] lg:text-[12px] font-['Nunito Sans'] font-bold" />
+          <i
+            className={clsx("pnm-rec text-[11px] lg:text-[12px] font-['Nunito Sans'] font-bold", {
+              'text-Red-600 dark:text-Red-400': isRecording,
+            })}
+          />
         </div>
       </button>
     </>
