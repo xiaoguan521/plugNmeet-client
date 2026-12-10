@@ -1,7 +1,13 @@
 // We'll define a single configuration object.
 window.plugNmeetConfig = {
   // The URL of your plugNmeet server.
+  // Tip: set `window.location.origin` when served behind a reverse proxy accessed via multiple addresses.
   serverUrl: 'http://localhost:8080',
+
+  // When true, rewrites server-provided NATS WS and LiveKit endpoint URLs to use
+  // `window.location.origin` while keeping their paths (e.g. `/ws`, `/livekit`).
+  // Useful when the same deployment is accessed through both intranet IP and external NAT/domain.
+  useCurrentOriginForEndpoints: false,
 
   // Forces the web client into hybrid mode (native publisher + web subscriber).
   // In hybrid mode the web client hides local media controls and drives media

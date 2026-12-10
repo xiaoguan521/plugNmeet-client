@@ -45,6 +45,7 @@ import {
   toPlugNmeetUserId,
   toPlugNmeetUserIdPrimary,
 } from '../utils';
+import { resolveEndpointUrl } from '../endpointResolver';
 import { CorsWorker } from '../libs/corsWorker';
 import ConnectionQualityMonitor, {
   PnmConnectionQuality,
@@ -202,7 +203,8 @@ export default class ConnectLivekit extends EventEmitter implements IConnectLive
         };
       }
 
-      await this._room.connect(serverInfo.url, serverInfo.token, opts);
+      const resolvedUrl = resolveEndpointUrl(serverInfo.url);
+      await this._room.connect(resolvedUrl, serverInfo.token, opts);
       this._roomConnectionStatusState('media-server-conn-established');
       // start connection quality monitor
       this.connectionQualityMonitor.start(
@@ -223,7 +225,7 @@ export default class ConnectLivekit extends EventEmitter implements IConnectLive
             ? { enabled: true, key: this.encryptionKey }
             : undefined;
         initializeNativePublisher(
-          serverInfo.url,
+          resolvedUrl,
           serverInfo.nativeToken,
           toNativeTwinIdentity(this.localUserId),
           e2ee,

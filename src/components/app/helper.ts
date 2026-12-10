@@ -12,6 +12,7 @@ import sendAPIRequest from '../../helpers/api/plugNmeetAPI';
 import { IErrorPageProps } from '../extra-pages/Error';
 import i18n from '../../helpers/i18n';
 import { getAccessToken } from '../../helpers/utils';
+import { resolveEndpointUrls } from '../../helpers/endpointResolver';
 import { store } from '../../store';
 import { updateClientType, updateIsCloud } from '../../store/slices/sessionSlice';
 
@@ -90,7 +91,7 @@ export const verifyToken = once(
     ) {
       setOpenConnInfo({
         accessToken: accessToken,
-        natsWsUrls: res.natsWsUrls,
+        natsWsUrls: resolveEndpointUrls(res.natsWsUrls),
         roomStreamName: res.roomStreamName,
         natsSubjects: res.natsSubjects,
         roomId: res.roomId,
