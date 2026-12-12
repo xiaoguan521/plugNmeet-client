@@ -312,12 +312,15 @@ const InviteParticipantModal = ({ onClose }: IInviteParticipantModalProps) => {
             </span>
             <button
               type="button"
+              disabled={shareLoading}
               onClick={() => void handleCopy('all')}
-              className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#006EFF] hover:bg-[#005AD4] text-white transition-colors cursor-pointer focus-ring whitespace-nowrap"
+              className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#006EFF] hover:bg-[#005AD4] disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors cursor-pointer focus-ring whitespace-nowrap"
             >
-              {copiedKey === 'all'
-                ? `${t('left-panel.invite.share.copied')} ✓`
-                : t('left-panel.invite.share.copy-all')}
+              {shareLoading
+                ? t('left-panel.invite.share.loading-link')
+                : copiedKey === 'all'
+                  ? `${t('left-panel.invite.share.copied')} ✓`
+                  : t('left-panel.invite.share.copy-all')}
             </button>
           </div>
 

@@ -129,7 +129,10 @@ const RecordingIcon = () => {
 
   const onClickRecordingBtn = async () => {
     if (!isRecording) {
-      if (roomMetadata.roomFeatures?.recordingFeatures?.isAllowCloud) {
+      const canDirectCloudRecord =
+        !!roomMetadata.roomFeatures?.recordingFeatures?.isAllowCloud &&
+        !roomMetadata.roomFeatures?.endToEndEncryptionFeatures?.enabledSelfInsertEncryptionKey;
+      if (canDirectCloudRecord) {
         await startRecording(
           {
             type: RecordingType.RECORDING_TYPE_CLOUD,

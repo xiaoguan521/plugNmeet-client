@@ -215,6 +215,20 @@
           statusBox.textContent = msg;
         }
 
+        function parseJSONResponse(res) {
+          return res.text().then(function (text) {
+            var body = null;
+            if (text) {
+              try {
+                body = JSON.parse(text);
+              } catch (e) {
+                body = null;
+              }
+            }
+            return { ok: res.ok, status: res.status, body: body };
+          });
+        }
+
         function syncButton() {
           joinBtn.disabled = !isMeetingValid || isSubmitting || !nameInput.value.trim();
         }
@@ -244,17 +258,16 @@
             encodeURIComponent(code),
           { headers: { Accept: 'application/json' } },
         )
-          .then(function (res) {
-            return res.json().then(function (body) {
-              return { ok: res.ok, body: body };
-            });
-          })
+          .then(parseJSONResponse)
           .then(function (result) {
             if (!result.ok || !result.body || !result.body.status) {
               titleEl.textContent = '无法加入该会议';
               setStatus(
                 'error',
-                (result.body && result.body.msg) || '邀请链接无效或会议已结束。',
+                (result.body && result.body.msg) ||
+                  (result.status >= 500
+                    ? '会议服务暂时不可用，请稍后刷新重试。'
+                    : '邀请链接无效或会议已结束。'),
               );
               return;
             }
@@ -305,14 +318,15 @@
               name: name,
             }),
           })
-            .then(function (res) {
-              return res.json().then(function (body) {
-                return { ok: res.ok, body: body };
-              });
-            })
+            .then(parseJSONResponse)
             .then(function (result) {
               if (!result.ok || !result.body || !result.body.status || !result.body.data) {
-                throw new Error((result.body && result.body.msg) || '加入会议失败，请重试');
+                throw new Error(
+                  (result.body && result.body.msg) ||
+                    (result.status >= 500
+                      ? '会议服务暂时不可用，请稍后重试'
+                      : '加入会议失败，请重试'),
+                );
               }
               var joinPath = result.body.data.join_path;
               if (!joinPath && result.body.data.access_token) {
