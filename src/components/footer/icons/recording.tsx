@@ -264,7 +264,7 @@ const RecordingIcon = () => {
             })}
           />
         </span>
-        <span className="hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+        <span className="footer-icon-label hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
           {label}
         </span>
       </button>

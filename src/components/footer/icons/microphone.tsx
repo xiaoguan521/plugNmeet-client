@@ -384,7 +384,7 @@ const MicrophoneIcon = () => {
                 <MicrophoneOff classes={'h-[18px] 3xl:h-5 w-auto'} />
               )}
             </span>
-            <span className="hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+            <span className="footer-icon-label hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
               {micLabel}
             </span>
           </button>

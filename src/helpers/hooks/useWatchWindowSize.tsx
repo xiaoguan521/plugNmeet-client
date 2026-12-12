@@ -150,14 +150,21 @@ const useWatchWindowSize = (currentRoom: Room | undefined) => {
     };
   }, [dispatch]);
 
+  const lastOrientationRef = useRef<'portrait' | 'landscape' | null>(null);
+
   useEffect(() => {
     const mediaQueryList = window.matchMedia('(orientation: portrait)');
 
     const applyOrientation = (isPortrait: boolean) => {
       const nextOrientation = isPortrait ? 'portrait' : 'landscape';
+      if (lastOrientationRef.current === nextOrientation) {
+        return;
+      }
+      lastOrientationRef.current = nextOrientation;
 
       setOrientationClass(`${nextOrientation}-device`);
       dispatch(updateDeviceOrientation(nextOrientation));
+      adjustScreenSize();
     };
 
     const syncOrientation = () => {
@@ -167,12 +174,10 @@ const useWatchWindowSize = (currentRoom: Room | undefined) => {
           ? window.innerHeight > window.innerWidth
           : mediaQueryList.matches;
       applyOrientation(isPortrait);
-      adjustScreenSize();
     };
 
     const handleMediaChange = (event: MediaQueryListEvent) => {
       applyOrientation(event.matches);
-      adjustScreenSize();
     };
 
     syncOrientation();

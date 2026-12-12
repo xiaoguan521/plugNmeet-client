@@ -68,7 +68,7 @@ const ScreenshareIcon = () => {
           </span>
         )}
       </span>
-      <span className="text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap text-Gray-900 dark:text-gray-200">
+      <span className="footer-icon-label text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap text-Gray-900 dark:text-gray-200">
         {label}
       </span>
     </button>

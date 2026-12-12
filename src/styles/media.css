@@ -332,8 +332,8 @@
 .share-screen-wrapper.is-share-screen-running .screen-share-video {
   @apply h-full w-full;
 }
-.share-screen-wrapper.is-share-screen-running .screen-share-video video.video-player {
-  @apply h-[calc(100%-30px)] w-[calc(100%-30px)] top-[15px] start-[15px];
+.share-screen-wrapper.is-share-screen-running .screen-share-video video.remote-screen-share {
+  @apply h-full w-full top-0 start-0;
 }
 
 .landscape-device.is-mobile #main-area.fullWidthMainArea .share-screen-wrapper {

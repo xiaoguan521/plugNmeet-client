@@ -106,7 +106,7 @@ const ReactionsIcon = () => {
       <span className="flex items-center justify-center h-5 w-5">
         <HandsIconSVG classes={'h-[18px] 3xl:h-5 w-auto'} />
       </span>
-      <span className="hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+      <span className="footer-icon-label hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
         {isActiveRaisehand ? t('footer.labels.lower-hand') : t('footer.labels.raise-hand')}
       </span>
     </button>
@@ -136,7 +136,7 @@ const ReactionsIcon = () => {
               <span className="flex items-center justify-center h-5 w-5">
                 <ReactionsIconSVG classes={'h-[18px] 3xl:h-5 w-auto'} />
               </span>
-              <span className="hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+              <span className="footer-icon-label hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
                 {t('footer.labels.reactions')}
               </span>
             </PopoverButton>

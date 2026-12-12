@@ -512,6 +512,46 @@ body.mobile-forced-landscape #plugNmeet-app > div {
   width: 100% !important;
 }
 
+/* Rotate Headless UI portal root along with the app so modals & dropdowns stay upright in CSS landscape mode */
+body.mobile-forced-landscape #headlessui-portal-root {
+  position: fixed;
+  top: 0;
+  left: 100vw;
+  width: 100dvh;
+  height: 100dvw;
+  transform: rotate(90deg);
+  transform-origin: 0 0;
+  pointer-events: none;
+  z-index: 99999;
+}
+
+body.mobile-forced-landscape #headlessui-portal-root > * {
+  pointer-events: auto;
+}
+
+/* Anchor dropdowns predictably inside the rotated coordinate space (Floating UI anchor coords are unrotated) */
+body.mobile-forced-landscape #footer-menu {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: 12px !important;
+  bottom: 52px !important;
+  transform: none !important;
+  max-height: calc(100% - 96px);
+  overflow-y: auto;
+}
+
+body.mobile-forced-landscape .HeaderSettingMenu {
+  position: fixed !important;
+  top: 42px !important;
+  right: 12px !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  max-height: calc(100% - 96px);
+  overflow-y: auto;
+}
+
 /* Compact header/footer and right-docked side panel in mobile landscape (physical or forced) */
 .landscape-device.is-mobile #main-header,
 body.mobile-forced-landscape #main-header {
@@ -537,21 +577,17 @@ body.mobile-forced-landscape #main-footer .footer-icon {
   height: 36px;
 }
 
-/* Hide desktop text labels in short mobile landscape viewports so controls stay compact */
-.landscape-device.is-mobile #main-footer .footer-icon > span:last-child:not(:first-child),
-body.mobile-forced-landscape #main-footer .footer-icon > span:last-child:not(:first-child) {
-  display: none;
+/* Hide semantic text labels in short mobile landscape viewports so controls stay compact */
+.landscape-device.is-mobile #main-footer .footer-icon-label,
+body.mobile-forced-landscape #main-footer .footer-icon-label {
+  display: none !important;
 }
 
-.landscape-device.is-mobile #main-footer .footer-icon button > span:last-child:not(:first-child),
-body.mobile-forced-landscape #main-footer .footer-icon button > span:last-child:not(:first-child) {
-  display: none;
-}
-
-/* Keep the red end/leave button readable in landscape */
-.landscape-device.is-mobile #main-footer .footer-right .footer-icon > span:last-child,
-body.mobile-forced-landscape #main-footer .footer-right .footer-icon > span:last-child {
-  display: inline;
+/* Align notifications panel with 36px header and 46px footer in mobile landscape */
+.landscape-device.is-mobile .notifications-panel,
+body.mobile-forced-landscape .notifications-panel {
+  top: 36px !important;
+  height: calc(100% - 82px) !important;
 }
 
 /* Dock side panels to the right edge instead of a 300px bottom sheet when phone is landscape */

@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 
 import './style.css';
-import { store, useAppSelector } from '../../../store';
+import { useAppSelector } from '../../../store';
 import { participantsSelector } from '../../../store/slices/participantSlice';
 import { UserDeviceType } from '../../../store/slices/interfaces/session';
 import { useMobileOrientationToggle } from '../../../helpers/hooks/useMobileOrientation';
 import { LoadingIcon } from '../../../assets/Icons/Loading';
+import { RotateScreenIconSVG } from '../../../assets/Icons/RotateScreenIconSVG';
 
 /** Hide spinner even if media events never fire (headless Chrome / MediaStream quirks). */
 const LOADED_FALLBACK_MS = 3000;
@@ -45,9 +46,9 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
   const userDeviceType = useAppSelector((state) => state.session.userDeviceType);
   const isMobile = userDeviceType === UserDeviceType.MOBILE;
   const { isForcedLandscape, isCssRotated, toggleOrientation } = useMobileOrientationToggle();
-  const name = userId
-    ? (participantsSelector.selectById(store.getState(), userId)?.name ?? userId)
-    : '';
+  const name = useAppSelector((state) =>
+    userId ? (participantsSelector.selectById(state, userId)?.name ?? userId) : '',
+  );
   const [isLoaded, setIsLoaded] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [scale, setScale] = useState<number>(MIN_SCALE);
@@ -212,16 +213,24 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
     }
   }, []);
 
-  // Desktop wheel zoom
-  const handleWheel = useCallback(
-    (e: React.WheelEvent<HTMLDivElement>) => {
-      if (self || !isLoaded) return;
+  // Native non-passive wheel listener so preventDefault reliably stops outer scrolling.
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport || self || !isLoaded) {
+      return;
+    }
+
+    const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const delta = e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP;
       applyScale(scaleRef.current + delta);
-    },
-    [self, isLoaded, applyScale],
-  );
+    };
+
+    viewport.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      viewport.removeEventListener('wheel', onWheel);
+    };
+  }, [self, isLoaded, applyScale]);
 
   // Desktop mouse drag when zoomed in
   const handleMouseDown = useCallback(
@@ -334,6 +343,18 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
     if (e.touches.length < 2) {
       pinchStartRef.current = null;
     }
+    if (e.touches.length === 1 && scaleRef.current > MIN_SCALE) {
+      // Smoothly hand off from two-finger pinch to single-finger pan without jumping.
+      const touch = e.touches[0];
+      setIsDragging(true);
+      dragStartRef.current = {
+        x: touch.clientX,
+        y: touch.clientY,
+        ox: offsetRef.current.x,
+        oy: offsetRef.current.y,
+      };
+      return;
+    }
     if (e.touches.length === 0) {
       dragStartRef.current = null;
       setIsDragging(false);
@@ -356,7 +377,6 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
           'cursor-grab': !self && isLoaded && isZoomed && !isDragging,
           'cursor-grabbing': !self && isLoaded && isZoomed && isDragging,
         })}
-        onWheel={handleWheel}
         onDoubleClick={() => {
           if (!self && isLoaded) {
             toggleDoubleTapZoom();
@@ -457,30 +477,7 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
                     : t('footer.labels.switch-landscape').toString()
                 }
               >
-                <svg
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="w-4 h-4"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="2.5"
-                    y="6.5"
-                    width="11"
-                    height="7.5"
-                    rx="1.5"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  />
-                  <path
-                    d="M14.5 3.5A5.5 5.5 0 0 1 17.5 8.5M17.5 8.5L15.8 7M17.5 8.5L19 6.8"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                <RotateScreenIconSVG />
               </button>
             )}
             <button
