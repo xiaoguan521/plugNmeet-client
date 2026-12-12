@@ -412,7 +412,9 @@
       "zoom-out": "Zoom Out",
       "zoom-reset": "Reset Zoom",
       "fullscreen": "Fullscreen",
-      "exit-fullscreen": "Exit Fullscreen"
+      "exit-fullscreen": "Exit Fullscreen",
+      "switch-landscape": "Switch to Landscape",
+      "switch-portrait": "Exit Landscape"
     },
     "icons": {
       "select-webcam": "Select webcam",

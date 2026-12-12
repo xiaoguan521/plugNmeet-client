@@ -489,3 +489,105 @@ body[dir='rtl'] .rtl\:microphone-rtl-left::before {
     @apply font-mono text-[0.85em] bg-Gray-100 dark:bg-Gray-800 rounded px-1 py-0.5;
   }
 }
+
+/* Mobile landscape & manual landscape rotation support */
+body.mobile-forced-landscape {
+  overflow: hidden;
+}
+
+body.mobile-forced-landscape #plugNmeet-app {
+  position: fixed;
+  top: 0;
+  left: 100vw;
+  width: 100dvh;
+  height: 100dvw;
+  transform: rotate(90deg);
+  transform-origin: 0 0;
+  overflow: hidden;
+  z-index: 40;
+}
+
+body.mobile-forced-landscape #plugNmeet-app > div {
+  height: 100% !important;
+  width: 100% !important;
+}
+
+/* Compact header/footer and right-docked side panel in mobile landscape (physical or forced) */
+.landscape-device.is-mobile #main-header,
+body.mobile-forced-landscape #main-header {
+  min-height: 36px;
+  height: 36px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-inline-start: max(0.5rem, env(safe-area-inset-left));
+  padding-inline-end: max(0.5rem, env(safe-area-inset-right));
+}
+
+.landscape-device.is-mobile #main-footer,
+body.mobile-forced-landscape #main-footer {
+  min-height: 46px;
+  height: 46px;
+  padding-bottom: 0;
+  padding-inline-start: max(0.5rem, env(safe-area-inset-left));
+  padding-inline-end: max(0.5rem, env(safe-area-inset-right));
+}
+
+.landscape-device.is-mobile #main-footer .footer-icon,
+body.mobile-forced-landscape #main-footer .footer-icon {
+  height: 36px;
+}
+
+/* Hide desktop text labels in short mobile landscape viewports so controls stay compact */
+.landscape-device.is-mobile #main-footer .footer-icon > span:last-child:not(:first-child),
+body.mobile-forced-landscape #main-footer .footer-icon > span:last-child:not(:first-child) {
+  display: none;
+}
+
+.landscape-device.is-mobile #main-footer .footer-icon button > span:last-child:not(:first-child),
+body.mobile-forced-landscape #main-footer .footer-icon button > span:last-child:not(:first-child) {
+  display: none;
+}
+
+/* Keep the red end/leave button readable in landscape */
+.landscape-device.is-mobile #main-footer .footer-right .footer-icon > span:last-child,
+body.mobile-forced-landscape #main-footer .footer-right .footer-icon > span:last-child {
+  display: inline;
+}
+
+/* Dock side panels to the right edge instead of a 300px bottom sheet when phone is landscape */
+.landscape-device.is-mobile .participants-panel,
+.landscape-device.is-mobile .chat-panel,
+.landscape-device.is-mobile .polls-panel,
+.landscape-device.is-mobile .breakout-rooms-panel,
+body.mobile-forced-landscape .participants-panel,
+body.mobile-forced-landscape .chat-panel,
+body.mobile-forced-landscape .polls-panel,
+body.mobile-forced-landscape .breakout-rooms-panel {
+  top: 0 !important;
+  bottom: 0 !important;
+  height: 100% !important;
+  width: 280px !important;
+}
+
+.landscape-device.is-mobile #main-area .middle-area.pb-\[300px\],
+body.mobile-forced-landscape #main-area .middle-area.pb-\[300px\] {
+  padding-bottom: 0 !important;
+  padding-inline-end: 280px !important;
+}
+
+/* Compact audio participants grid in short landscape height */
+.landscape-device.is-mobile .audio-participants-stage,
+body.mobile-forced-landscape .audio-participants-stage {
+  padding: 0.5rem 0.75rem;
+}
+
+.landscape-device.is-mobile .audio-participants-stage > div,
+body.mobile-forced-landscape .audio-participants-stage > div {
+  gap: 0.5rem;
+}
+
+.landscape-device.is-mobile .audio-participants-stage .aspect-video,
+body.mobile-forced-landscape .audio-participants-stage .aspect-video {
+  min-height: 100px !important;
+  max-height: calc(100% - 4px);
+}

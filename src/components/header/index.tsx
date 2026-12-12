@@ -19,11 +19,43 @@ import MediaDegradationBanner from './mediaDegradationBanner';
 import ConfirmationModal from '../../helpers/ui/confirmationModal';
 import BackToMainBtn from '../breakout-room/backToMainBtn';
 import { APP_LAYOUT_CLASSES } from '../../helpers/dimensions';
+import { UserDeviceType } from '../../store/slices/interfaces/session';
+import { useMobileOrientationToggle } from '../../helpers/hooks/useMobileOrientation';
+
+const RotateScreenIconSVG = () => (
+  <svg
+    viewBox="0 0 20 20"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className="w-4 h-4"
+    aria-hidden="true"
+  >
+    <rect
+      x="2.5"
+      y="6.5"
+      width="11"
+      height="7.5"
+      rx="1.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    />
+    <path
+      d="M14.5 3.5A5.5 5.5 0 0 1 17.5 8.5M17.5 8.5L15.8 7M17.5 8.5L19 6.8"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 const Header = () => {
   const roomTitle = useAppSelector((state) => state.session.currentRoom.metadata?.roomTitle);
   const isActiveRecording = useAppSelector((state) => state.session.isActiveRecording);
+  const userDeviceType = useAppSelector((state) => state.session.userDeviceType);
   const isRecorder = store.getState().session.currentUser?.isRecorder;
+  const isMobile = userDeviceType === UserDeviceType.MOBILE;
+  const { isForcedLandscape, toggleOrientation } = useMobileOrientationToggle();
 
   const { t } = useTranslation();
   const [title, setTitle] = useState<string>('');
@@ -74,6 +106,29 @@ const Header = () => {
           <div className="right flex items-center justify-end relative shrink-0 gap-1 z-30 order-3">
             <BackToMainBtn />
             <DurationView />
+            {isMobile && (
+              <button
+                type="button"
+                onClick={() => void toggleOrientation()}
+                aria-label={
+                  isForcedLandscape
+                    ? t('footer.labels.switch-portrait').toString()
+                    : t('footer.labels.switch-landscape').toString()
+                }
+                title={
+                  isForcedLandscape
+                    ? t('footer.labels.switch-portrait').toString()
+                    : t('footer.labels.switch-landscape').toString()
+                }
+                className={`relative shrink-0 w-7 h-7 flex items-center justify-center rounded-lg cursor-pointer transition-colors hover:bg-Gray-100 dark:hover:bg-white/10 focus-ring ${
+                  isForcedLandscape
+                    ? 'text-primary-color bg-Blue2-50 dark:bg-white/15 dark:text-[#28C76F]'
+                    : 'text-gray-700 dark:text-gray-200'
+                }`}
+              >
+                <RotateScreenIconSVG />
+              </button>
+            )}
             <UserNotifications />
             <div className="hidden md:block">
               <ConnectionStatus />

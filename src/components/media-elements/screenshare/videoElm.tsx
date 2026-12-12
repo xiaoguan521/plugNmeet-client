@@ -6,6 +6,8 @@ import clsx from 'clsx';
 import './style.css';
 import { store, useAppSelector } from '../../../store';
 import { participantsSelector } from '../../../store/slices/participantSlice';
+import { UserDeviceType } from '../../../store/slices/interfaces/session';
+import { useMobileOrientationToggle } from '../../../helpers/hooks/useMobileOrientation';
 import { LoadingIcon } from '../../../assets/Icons/Loading';
 
 /** Hide spinner even if media events never fire (headless Chrome / MediaStream quirks). */
@@ -40,6 +42,9 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const isNatsServerConnected = useAppSelector((state) => state.roomSettings.isNatsServerConnected);
+  const userDeviceType = useAppSelector((state) => state.session.userDeviceType);
+  const isMobile = userDeviceType === UserDeviceType.MOBILE;
+  const { isForcedLandscape, isCssRotated, toggleOrientation } = useMobileOrientationToggle();
   const name = userId
     ? (participantsSelector.selectById(store.getState(), userId)?.name ?? userId)
     : '';
@@ -54,8 +59,10 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
   // Refs for smooth drag & pinch gestures without stale closures.
   const scaleRef = useRef(scale);
   const offsetRef = useRef(offset);
+  const isCssRotatedRef = useRef(isCssRotated);
   scaleRef.current = scale;
   offsetRef.current = offset;
+  isCssRotatedRef.current = isCssRotated;
 
   const dragStartRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const pinchStartRef = useRef<{ distance: number; scale: number } | null>(null);
@@ -235,8 +242,10 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (!dragStartRef.current) return;
-      const dx = e.clientX - dragStartRef.current.x;
-      const dy = e.clientY - dragStartRef.current.y;
+      const rawDx = e.clientX - dragStartRef.current.x;
+      const rawDy = e.clientY - dragStartRef.current.y;
+      const dx = isCssRotatedRef.current ? rawDy : rawDx;
+      const dy = isCssRotatedRef.current ? -rawDx : rawDy;
       setOffset(
         clampOffset(
           { x: dragStartRef.current.ox + dx, y: dragStartRef.current.oy + dy },
@@ -306,8 +315,10 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
 
       if (e.touches.length === 1 && dragStartRef.current) {
         const touch = e.touches[0];
-        const dx = touch.clientX - dragStartRef.current.x;
-        const dy = touch.clientY - dragStartRef.current.y;
+        const rawDx = touch.clientX - dragStartRef.current.x;
+        const rawDy = touch.clientY - dragStartRef.current.y;
+        const dx = isCssRotatedRef.current ? rawDy : rawDx;
+        const dy = isCssRotatedRef.current ? -rawDx : rawDy;
         setOffset(
           clampOffset(
             { x: dragStartRef.current.ox + dx, y: dragStartRef.current.oy + dy },
@@ -426,6 +437,51 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
                 </button>
                 <div className="w-px h-4 bg-white/20 mx-0.5" />
               </>
+            )}
+            {isMobile && !self && (
+              <button
+                type="button"
+                className={clsx(
+                  'w-7 h-7 flex items-center justify-center rounded-md hover:bg-white/15 cursor-pointer',
+                  isForcedLandscape && 'text-[#28C76F]',
+                )}
+                onClick={() => void toggleOrientation()}
+                aria-label={
+                  isForcedLandscape
+                    ? t('footer.labels.switch-portrait').toString()
+                    : t('footer.labels.switch-landscape').toString()
+                }
+                title={
+                  isForcedLandscape
+                    ? t('footer.labels.switch-portrait').toString()
+                    : t('footer.labels.switch-landscape').toString()
+                }
+              >
+                <svg
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-4 h-4"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="2.5"
+                    y="6.5"
+                    width="11"
+                    height="7.5"
+                    rx="1.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M14.5 3.5A5.5 5.5 0 0 1 17.5 8.5M17.5 8.5L15.8 7M17.5 8.5L19 6.8"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
             )}
             <button
               type="button"

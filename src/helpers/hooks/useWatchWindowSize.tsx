@@ -160,18 +160,35 @@ const useWatchWindowSize = (currentRoom: Room | undefined) => {
       dispatch(updateDeviceOrientation(nextOrientation));
     };
 
-    const handleOrientationChange = (event: MediaQueryListEvent) => {
-      applyOrientation(event.matches);
+    const syncOrientation = () => {
+      // Fallback to viewport aspect ratio for mobile WebViews where matchMedia may lag.
+      const isPortrait =
+        window.innerHeight !== window.innerWidth
+          ? window.innerHeight > window.innerWidth
+          : mediaQueryList.matches;
+      applyOrientation(isPortrait);
+      adjustScreenSize();
     };
 
-    applyOrientation(mediaQueryList.matches);
+    const handleMediaChange = (event: MediaQueryListEvent) => {
+      applyOrientation(event.matches);
+      adjustScreenSize();
+    };
 
-    mediaQueryList.addEventListener('change', handleOrientationChange);
+    syncOrientation();
+
+    mediaQueryList.addEventListener('change', handleMediaChange);
+    window.addEventListener('orientationchange', syncOrientation);
+    window.addEventListener('resize', syncOrientation);
+    window.screen?.orientation?.addEventListener?.('change', syncOrientation);
 
     return () => {
-      mediaQueryList.removeEventListener('change', handleOrientationChange);
+      mediaQueryList.removeEventListener('change', handleMediaChange);
+      window.removeEventListener('orientationchange', syncOrientation);
+      window.removeEventListener('resize', syncOrientation);
+      window.screen?.orientation?.removeEventListener?.('change', syncOrientation);
     };
-  }, [dispatch]);
+  }, [dispatch, adjustScreenSize]);
 
   return {
     deviceClass,
