@@ -68,7 +68,7 @@ const MenusIcon = ({ isAdmin }: MenusIconProps) => {
                 unmount={false}
                 anchor="top end"
                 transition
-                className="z-9999 w-[280px] shadow-dropdown-menu rounded-xl border border-Gray-200 dark:border-white/10 bg-white dark:bg-dark-secondary2 p-2 focus:outline-hidden focus-ring [--anchor-gap:10px] transition ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-200 data-[leave]:duration-150"
+                className="z-9999 w-[260px] overflow-x-hidden shadow-dropdown-menu rounded-xl border border-Gray-200 dark:border-white/10 bg-white dark:bg-dark-secondary2 p-2 focus:outline-hidden focus-ring [--anchor-gap:10px] transition ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-200 data-[leave]:duration-150"
                 id="footer-menu"
               >
                 {isAdmin && <AdminMenus />}

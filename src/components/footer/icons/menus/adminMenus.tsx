@@ -1,26 +1,18 @@
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { store, useAppDispatch, useAppSelector } from '../../../../store';
+import { store, useAppDispatch } from '../../../../store';
 import useSharedNotepad from './hooks/useSharedNotepad';
-import usePolls from './hooks/usePolls';
 import useMuteAll from './hooks/useMuteAll';
-import useExternalMediaPlayer from './hooks/useExternalMediaPlayer';
-import useDisplayExternalLink from './hooks/useDisplayExternalLink';
 import {
   updateDisplayInsightsAISettingsModal,
   updateDisplaySpeechSettingsModal,
   updateShowLockSettingsModal,
   updateShowManageBreakoutRoomModal,
   updateShowManageWaitingRoomModal,
-  updateShowRtmpModal,
 } from '../../../../store/slices/bottomIconsActivitySlice';
-import { RTMPIconSVG } from '../../../../assets/Icons/RTMPIconSVG';
-import { PlayerIconSVG } from '../../../../assets/Icons/PlayerIconSVG';
-import { ExternalPlayerIconSVG } from '../../../../assets/Icons/ExternalPlayerIconSVG';
 import { SharedNotepadIconSVG } from '../../../../assets/Icons/SharedNotepadIconSVG';
 import { SpeechIconSVG } from '../../../../assets/Icons/SpeechIconSVG';
-import { PollsIconSVG } from '../../../../assets/Icons/PollsIconSVG';
 import { BreakoutRoomIconSVG } from '../../../../assets/Icons/BreakoutRoomIconSVG';
 import { RoomLockIconSVG } from '../../../../assets/Icons/RoomLockIconSVG';
 import { AiIconSVG } from '../../../../assets/Icons/AiIconSVG';
@@ -29,10 +21,6 @@ import MenuItemHelper from './menuItemHelper';
 const AdminMenus = () => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
-
-  const isActiveRtmpBroadcasting = useAppSelector(
-    (state) => state.session.isActiveRtmpBroadcasting,
-  );
 
   const { roomFeatures, isBreakoutRoom } = useMemo(() => {
     const currentRoom = store.getState().session.currentRoom;
@@ -43,17 +31,10 @@ const AdminMenus = () => {
   }, []);
 
   const { toggleSharedNotepad, sharedNotepadStatus } = useSharedNotepad();
-  const { togglePolls, isActivePoll } = usePolls();
   const { muteAllUsers } = useMuteAll();
-  const { toggleExternalMediaPlayer, isActiveExternalMediaPlayer } = useExternalMediaPlayer();
-  const { toggleDisplayExternalLinkModal, isActiveDisplayExternalLink } = useDisplayExternalLink();
 
   const openLockSettingsModal = useCallback(() => {
     dispatch(updateShowLockSettingsModal(true));
-  }, [dispatch]);
-
-  const openRtmpModal = useCallback(() => {
-    dispatch(updateShowRtmpModal(true));
   }, [dispatch]);
 
   const openManageWaitingRoomModal = useCallback(() => {
@@ -72,6 +53,12 @@ const AdminMenus = () => {
     dispatch(updateDisplayInsightsAISettingsModal(true));
   }, [dispatch]);
 
+  const hasInsightsMenu =
+    (roomFeatures?.insightsFeatures?.isAllow &&
+      roomFeatures?.insightsFeatures?.aiFeatures?.isAllow) ||
+    (roomFeatures?.insightsFeatures?.isAllow &&
+      roomFeatures?.insightsFeatures?.transcriptionFeatures?.isAllow);
+
   return (
     <>
       {roomFeatures?.insightsFeatures?.isAllow &&
@@ -82,19 +69,6 @@ const AdminMenus = () => {
             text={t('footer.menus.ai-settings')}
           />
         )}
-      {roomFeatures?.externalBroadcastingFeatures?.isAllow &&
-        roomFeatures?.externalBroadcastingFeatures?.isAllowRtmp && (
-          <MenuItemHelper
-            onClick={openRtmpModal}
-            icon={<RTMPIconSVG />}
-            text={
-              isActiveRtmpBroadcasting
-                ? t('footer.icons.stop-rtmp-broadcasting')
-                : t('footer.icons.start-rtmp-broadcasting')
-            }
-            isActive={isActiveRtmpBroadcasting}
-          />
-        )}
       {roomFeatures?.insightsFeatures?.isAllow &&
         roomFeatures?.insightsFeatures?.transcriptionFeatures?.isAllow && (
           <MenuItemHelper
@@ -103,52 +77,24 @@ const AdminMenus = () => {
             text={t('footer.menus.speech-to-text-settings')}
           />
         )}
-      <div className="divider h-1 w-[110%] bg-Gray-50 dark:bg-Gray-700 -ms-3 my-0.5"></div>
-      {roomFeatures?.pollsFeatures?.isAllow && (
-        <MenuItemHelper
-          onClick={togglePolls}
-          icon={<PollsIconSVG classes="" />}
-          text={isActivePoll ? t('footer.menus.disable-polls') : t('footer.menus.enable-polls')}
-          isActive={isActivePoll}
-        />
-      )}
-      {roomFeatures?.externalMediaPlayerFeatures?.isAllow && (
-        <MenuItemHelper
-          onClick={toggleExternalMediaPlayer}
-          icon={<PlayerIconSVG />}
-          text={
-            isActiveExternalMediaPlayer
-              ? t('footer.menus.stop-external-media-player')
-              : t('footer.menus.start-external-media-player')
-          }
-          isActive={isActiveExternalMediaPlayer}
-        />
-      )}
-      {roomFeatures?.displayExternalLinkFeatures?.isAllow && (
-        <MenuItemHelper
-          onClick={toggleDisplayExternalLinkModal}
-          icon={<ExternalPlayerIconSVG />}
-          text={
-            isActiveDisplayExternalLink
-              ? t('footer.menus.stop-display-external-link')
-              : t('footer.menus.start-display-external-link')
-          }
-          isActive={isActiveDisplayExternalLink}
-        />
+      {hasInsightsMenu && (
+        <div className="divider h-px w-full bg-Gray-100 dark:bg-white/10 my-1.5" />
       )}
       {roomFeatures?.sharedNotePadFeatures?.isAllow && (
-        <MenuItemHelper
-          onClick={toggleSharedNotepad}
-          icon={<SharedNotepadIconSVG classes="" />}
-          text={
-            sharedNotepadStatus
-              ? t('footer.menus.disable-shared-notepad')
-              : t('footer.menus.enable-shared-notepad')
-          }
-          isActive={sharedNotepadStatus}
-        />
+        <>
+          <MenuItemHelper
+            onClick={toggleSharedNotepad}
+            icon={<SharedNotepadIconSVG classes="" />}
+            text={
+              sharedNotepadStatus
+                ? t('footer.menus.disable-shared-notepad')
+                : t('footer.menus.enable-shared-notepad')
+            }
+            isActive={sharedNotepadStatus}
+          />
+          <div className="divider h-px w-full bg-Gray-100 dark:bg-white/10 my-1.5" />
+        </>
       )}
-      <div className="divider h-1 w-[110%] bg-Gray-50 dark:bg-Gray-700 -ms-3 my-0.5"></div>
       <MenuItemHelper
         onClick={muteAllUsers}
         icon={<i className="pnm-mic-mute" />}
