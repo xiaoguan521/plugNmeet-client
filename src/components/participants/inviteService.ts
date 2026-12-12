@@ -6,9 +6,18 @@ export interface IInviteParticipantsConfig {
   adminOnly: boolean;
   searchUsersUrl: string;
   inviteUsersUrl: string;
+  shareInfoUrl?: string;
   authHeaderName: string;
   authTokenPrefix: string;
   useMock: boolean;
+}
+
+export interface IMeetingShareInfo {
+  room_id: string;
+  room_title: string;
+  share_code: string;
+  share_path: string;
+  share_url: string;
 }
 
 export interface IInviteCandidate {
@@ -40,6 +49,7 @@ const DEFAULT_CONFIG: IInviteParticipantsConfig = {
   adminOnly: true,
   searchUsersUrl: '',
   inviteUsersUrl: '',
+  shareInfoUrl: '/ext/client/meeting/share-info',
   authHeaderName: 'Authorization',
   authTokenPrefix: 'Bearer ',
   useMock: false,
@@ -67,6 +77,10 @@ export function getInviteParticipantsConfig(): IInviteParticipantsConfig {
     adminOnly: raw.adminOnly ?? DEFAULT_CONFIG.adminOnly,
     searchUsersUrl: typeof raw.searchUsersUrl === 'string' ? raw.searchUsersUrl.trim() : '',
     inviteUsersUrl: typeof raw.inviteUsersUrl === 'string' ? raw.inviteUsersUrl.trim() : '',
+    shareInfoUrl:
+      typeof raw.shareInfoUrl === 'string' && raw.shareInfoUrl.trim()
+        ? raw.shareInfoUrl.trim()
+        : DEFAULT_CONFIG.shareInfoUrl,
     authHeaderName:
       typeof raw.authHeaderName === 'string'
         ? raw.authHeaderName.trim()
@@ -267,4 +281,92 @@ export async function submitInviteParticipants(
     status: true,
     msg: typeof data?.msg === 'string' ? data.msg : undefined,
   };
+}
+
+export async function fetchMeetingShareInfo(
+  context: IInviteContext,
+  config: IInviteParticipantsConfig = getInviteParticipantsConfig(),
+  signal?: AbortSignal,
+): Promise<IMeetingShareInfo> {
+  if (config.useMock) {
+    const sharePath = `/assets/join.html?room_id=${encodeURIComponent(context.roomId)}&code=mock1234`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    return {
+      room_id: context.roomId,
+      room_title: context.roomTitle || '视频会议',
+      share_code: 'mock1234',
+      share_path: sharePath,
+      share_url: origin ? `${origin}${sharePath}` : sharePath,
+    };
+  }
+
+  const endpoint = config.shareInfoUrl || '/ext/client/meeting/share-info';
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...buildAuthHeaders(config, context.token),
+    },
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+
+  const payload = (await res.json()) as {
+    status?: boolean;
+    msg?: string;
+    data?: Partial<IMeetingShareInfo>;
+  };
+  if (!payload?.status || !payload.data?.share_code) {
+    throw new Error(payload?.msg || 'Failed to fetch meeting share info');
+  }
+
+  const sharePath =
+    payload.data.share_path ||
+    `/assets/join.html?room_id=${encodeURIComponent(payload.data.room_id || context.roomId)}&code=${encodeURIComponent(payload.data.share_code)}`;
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  // Prefer current origin so intranet/internet users share links reachable from their network.
+  const shareUrl = origin ? `${origin}${sharePath}` : payload.data.share_url || sharePath;
+
+  return {
+    room_id: payload.data.room_id || context.roomId,
+    room_title: payload.data.room_title || context.roomTitle || '',
+    share_code: payload.data.share_code,
+    share_path: sharePath,
+    share_url: shareUrl,
+  };
+}
+
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (!text) return false;
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback to execCommand below (e.g. non-secure context or restricted WebView).
+    }
+  }
+  if (typeof document === 'undefined') {
+    return false;
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    textarea.style.pointerEvents = 'none';
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
 }

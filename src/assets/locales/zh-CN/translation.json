@@ -281,7 +281,27 @@
       "submit-failed": "发送邀请失败，请稍后重试",
       "search-failed": "获取人员列表失败，请稍后重试",
       "not-configured": "尚未在 config.js 中配置 OA 邀请接口地址",
-      "mock-hint": "当前为本地模拟模式（useMock），数据仅供演示与联调测试"
+      "mock-hint": "当前为本地模拟模式（useMock），数据仅供演示与联调测试",
+      "share": {
+        "section-title": "分享会议",
+        "room-id-label": "会议号",
+        "link-label": "入会链接",
+        "loading-link": "正在生成分享链接...",
+        "link-unavailable": "暂未获取免登链接（仍可复制会议号）",
+        "copy-room-id": "复制会议号",
+        "copy-link": "复制链接",
+        "copy-all": "复制邀请信息",
+        "copied": "已复制",
+        "copied-room-id": "已复制会议号",
+        "copied-link": "已复制入会链接",
+        "copied-all": "已复制完整会议邀请信息",
+        "copy-failed": "复制失败，请长按手动复制",
+        "inviter-line": "{{name}} 邀请您参加视频会议",
+        "title-line": "会议主题：{{title}}",
+        "room-id-line": "会议号：{{roomId}}",
+        "link-line": "点击链接直接入会：{{url}}",
+        "oa-section-title": "邀请组织内成员"
+      }
     },
     "public-chat": "公共聊天",
     "private-chat": "私人聊天",

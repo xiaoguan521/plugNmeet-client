@@ -17,7 +17,6 @@ import { SpeechIconSVG } from '../../../../assets/Icons/SpeechIconSVG';
 import { AiIconSVG } from '../../../../assets/Icons/AiIconSVG';
 import { ShareScreenIconSVG } from '../../../../assets/Icons/ShareScreenIconSVG';
 import { UserPlusIconSVG } from '../../../../assets/Icons/UserPlusIconSVG';
-import { canInviteParticipants } from '../../../participants/inviteService';
 import InviteParticipantModal from '../../../participants/inviteParticipantModal';
 import useScreenshare from '../hooks/useScreenshare';
 import MenuItemHelper from './menuItemHelper';
@@ -36,12 +35,11 @@ const IconsInMenu = () => {
 
   const [showInviteModal, setShowInviteModal] = useState(false);
 
-  const { roomFeatures, canInvite } = useMemo(() => {
+  const { roomFeatures, isRecorder } = useMemo(() => {
     const session = store.getState().session;
-    const isAdmin = !!session.currentUser?.metadata?.isAdmin;
     return {
       roomFeatures: session.currentRoom?.metadata?.roomFeatures,
-      canInvite: canInviteParticipants(isAdmin),
+      isRecorder: !!session.currentUser?.isRecorder,
     };
   }, []);
 
@@ -109,7 +107,7 @@ const IconsInMenu = () => {
 
   return (
     <>
-      {canInvite && (
+      {!isRecorder && (
         <MenuItemHelper
           onClick={() => setShowInviteModal(true)}
           icon={<UserPlusIconSVG classes="w-auto h-4" />}
@@ -204,7 +202,7 @@ const IconsInMenu = () => {
           isActive={isActiveAiTextChat}
         />
       )}
-      {canInvite && showInviteModal && (
+      {!isRecorder && showInviteModal && (
         <InviteParticipantModal onClose={() => setShowInviteModal(false)} />
       )}
     </>

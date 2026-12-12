@@ -95,6 +95,7 @@ function getStaticFilesToCopy(): ViteStaticCopyOptions {
           'assets/imgs',
           'assets/locales',
           'assets/lti',
+          'assets/join.html',
           'assets/config_sample.js',
           !isProduction ? 'assets/config.js' : '',
         ].filter(Boolean),

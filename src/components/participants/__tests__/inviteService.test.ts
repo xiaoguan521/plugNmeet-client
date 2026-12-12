@@ -82,6 +82,7 @@ describe('getInviteParticipantsConfig & canInviteParticipants', () => {
       adminOnly: false,
       searchUsersUrl: 'https://oa.example.com/users',
       inviteUsersUrl: 'https://oa.example.com/invite',
+      shareInfoUrl: '/ext/client/meeting/share-info',
       authHeaderName: 'X-Auth',
       authTokenPrefix: '',
       useMock: true,

@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>加入视频会议</title>
+    <link rel="icon" type="image/x-icon" href="./imgs/favicon.ico" />
+    <style>
+      :root {
+        --bg: #141518;
+        --card: #1e2025;
+        --field: #262930;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --primary: #006eff;
+        --primary-hover: #005ad4;
+        --danger: #f54a45;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue',
+          Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .card {
+        width: 100%;
+        max-width: 400px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px 24px 24px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      }
+      .logo-wrap {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 20px;
+      }
+      .logo-wrap img {
+        height: 32px;
+        max-width: 180px;
+        object-fit: contain;
+      }
+      .meeting-meta {
+        background: var(--field);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-bottom: 20px;
+      }
+      .meeting-title {
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.4;
+        color: #ffffff;
+        word-break: break-word;
+      }
+      .meeting-id {
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .field-label {
+        display: block;
+        font-size: 13px;
+        color: #d1d5db;
+        margin-bottom: 8px;
+      }
+      .input {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--field);
+        color: #ffffff;
+        font-size: 15px;
+        outline: none;
+        transition: border-color 0.15s ease;
+      }
+      .input::placeholder {
+        color: #6b7280;
+      }
+      .input:focus {
+        border-color: var(--primary);
+      }
+      .btn {
+        width: 100%;
+        height: 44px;
+        margin-top: 16px;
+        border: none;
+        border-radius: 10px;
+        background: var(--primary);
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background-color 0.15s ease,
+          opacity 0.15s ease;
+      }
+      .btn:hover:not(:disabled) {
+        background: var(--primary-hover);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .status-box {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.45;
+        display: none;
+      }
+      .status-box.error {
+        display: block;
+        background: rgba(245, 74, 69, 0.12);
+        border: 1px solid rgba(245, 74, 69, 0.35);
+        color: #fca5a5;
+      }
+      .status-box.info {
+        display: block;
+        background: rgba(0, 110, 255, 0.12);
+        border: 1px solid rgba(0, 110, 255, 0.35);
+        color: #93c5fd;
+      }
+      .hint {
+        margin-top: 16px;
+        text-align: center;
+        font-size: 12px;
+        color: #6b7280;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="logo-wrap">
+        <img
+          src="./imgs/main-logo-dark.png"
+          alt="Video Meeting"
+          onerror="this.style.display = 'none'"
+        />
+      </div>
+
+      <div class="meeting-meta">
+        <div id="meetingTitle" class="meeting-title">正在校验会议信息...</div>
+        <div id="meetingId" class="meeting-id"></div>
+      </div>
+
+      <form id="joinForm" novalidate>
+        <label class="field-label" for="guestName">您的姓名</label>
+        <input
+          id="guestName"
+          class="input"
+          type="text"
+          maxlength="32"
+          autocomplete="name"
+          placeholder="请输入入会显示的姓名"
+          required
+        />
+        <button id="joinBtn" class="btn" type="submit" disabled>加入会议</button>
+      </form>
+
+      <div id="statusBox" class="status-box" role="alert"></div>
+      <p class="hint">进入后将自动连接当前视频会议</p>
+    </main>
+
+    <script>
+      (function () {
+        var STORAGE_KEY = 'pnm-guest-name';
+        var params = new URLSearchParams(window.location.search);
+        var roomId = (params.get('room_id') || params.get('r') || '').trim();
+        var code = (params.get('code') || params.get('c') || '').trim();
+        var presetName = (params.get('name') || '').trim();
+
+        var titleEl = document.getElementById('meetingTitle');
+        var idEl = document.getElementById('meetingId');
+        var nameInput = document.getElementById('guestName');
+        var joinBtn = document.getElementById('joinBtn');
+        var form = document.getElementById('joinForm');
+        var statusBox = document.getElementById('statusBox');
+
+        var isMeetingValid = false;
+        var isSubmitting = false;
+
+        function setStatus(type, msg) {
+          if (!msg) {
+            statusBox.className = 'status-box';
+            statusBox.textContent = '';
+            return;
+          }
+          statusBox.className = 'status-box ' + type;
+          statusBox.textContent = msg;
+        }
+
+        function syncButton() {
+          joinBtn.disabled = !isMeetingValid || isSubmitting || !nameInput.value.trim();
+        }
+
+        try {
+          nameInput.value = presetName || localStorage.getItem(STORAGE_KEY) || '';
+        } catch (e) {
+          nameInput.value = presetName;
+        }
+        nameInput.addEventListener('input', function () {
+          setStatus('', '');
+          syncButton();
+        });
+
+        if (!roomId || !code) {
+          titleEl.textContent = '无效的会议分享链接';
+          setStatus('error', '链接缺少会议号或验证码，请联系邀请人重新分享。');
+          return;
+        }
+
+        idEl.textContent = '会议号：' + roomId;
+
+        fetch(
+          '/ext/client/meeting/public-info?room_id=' +
+            encodeURIComponent(roomId) +
+            '&code=' +
+            encodeURIComponent(code),
+          { headers: { Accept: 'application/json' } },
+        )
+          .then(function (res) {
+            return res.json().then(function (body) {
+              return { ok: res.ok, body: body };
+            });
+          })
+          .then(function (result) {
+            if (!result.ok || !result.body || !result.body.status) {
+              titleEl.textContent = '无法加入该会议';
+              setStatus(
+                'error',
+                (result.body && result.body.msg) || '邀请链接无效或会议已结束。',
+              );
+              return;
+            }
+            var data = result.body.data || {};
+            titleEl.textContent = data.room_title || '视频会议';
+            document.title = (data.room_title || '视频会议') + ' - 加入会议';
+            isMeetingValid = true;
+            syncButton();
+            nameInput.focus();
+          })
+          .catch(function () {
+            titleEl.textContent = '网络异常';
+            setStatus('error', '无法连接会议服务，请稍后刷新重试。');
+          });
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var name = nameInput.value.trim();
+          if (!name) {
+            setStatus('error', '请输入您的姓名');
+            nameInput.focus();
+            return;
+          }
+          if (!isMeetingValid || isSubmitting) {
+            return;
+          }
+
+          isSubmitting = true;
+          joinBtn.textContent = '正在进入会议...';
+          syncButton();
+          setStatus('', '');
+
+          try {
+            localStorage.setItem(STORAGE_KEY, name);
+          } catch (err) {
+            // Ignore storage errors in restricted WebViews.
+          }
+
+          fetch('/ext/client/meeting/public-join', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              room_id: roomId,
+              code: code,
+              name: name,
+            }),
+          })
+            .then(function (res) {
+              return res.json().then(function (body) {
+                return { ok: res.ok, body: body };
+              });
+            })
+            .then(function (result) {
+              if (!result.ok || !result.body || !result.body.status || !result.body.data) {
+                throw new Error((result.body && result.body.msg) || '加入会议失败，请重试');
+              }
+              var joinPath = result.body.data.join_path;
+              if (!joinPath && result.body.data.access_token) {
+                joinPath = '/?access_token=' + encodeURIComponent(result.body.data.access_token);
+              }
+              if (!joinPath) {
+                throw new Error('未获取到有效的入会凭证');
+              }
+              window.location.replace(joinPath);
+            })
+            .catch(function (err) {
+              isSubmitting = false;
+              joinBtn.textContent = '加入会议';
+              syncButton();
+              setStatus('error', (err && err.message) || '加入会议失败，请稍后重试');
+            });
+        });
+      })();
+    </script>
+  </body>
+</html>

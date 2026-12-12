@@ -283,7 +283,27 @@
       "submit-failed": "Failed to send invitation. Please try again.",
       "search-failed": "Failed to load user list. Please try again.",
       "not-configured": "OA invite API URL is not configured in config.js",
-      "mock-hint": "Running in local mock mode (useMock) for preview and testing"
+      "mock-hint": "Running in local mock mode (useMock) for preview and testing",
+      "share": {
+        "section-title": "Share Meeting",
+        "room-id-label": "Meeting ID",
+        "link-label": "Join Link",
+        "loading-link": "Generating share link...",
+        "link-unavailable": "Guest link unavailable (Meeting ID can still be copied)",
+        "copy-room-id": "Copy ID",
+        "copy-link": "Copy Link",
+        "copy-all": "Copy Invitation",
+        "copied": "Copied",
+        "copied-room-id": "Meeting ID copied",
+        "copied-link": "Join link copied",
+        "copied-all": "Meeting invitation copied",
+        "copy-failed": "Copy failed, please copy manually",
+        "inviter-line": "{{name}} invited you to a video meeting",
+        "title-line": "Topic: {{title}}",
+        "room-id-line": "Meeting ID: {{roomId}}",
+        "link-line": "Join link: {{url}}",
+        "oa-section-title": "Invite Organization Members"
+      }
     },
     "picker": {
       "open": "Pick a Random Participant",

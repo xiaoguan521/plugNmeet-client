@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 
 import { store } from '../../../store';
-import { canInviteParticipants } from '../../participants/inviteService';
 import InviteParticipantModal from '../../participants/inviteParticipantModal';
 import { UserPlusIconSVG } from '../../../assets/Icons/UserPlusIconSVG';
 
@@ -11,11 +10,10 @@ const InviteIcon = () => {
   const { t } = useTranslation();
   const [showInviteModal, setShowInviteModal] = useState<boolean>(false);
 
-  const { canInvite, showTooltip } = useMemo(() => {
+  const { isRecorder, showTooltip } = useMemo(() => {
     const session = store.getState().session;
-    const isAdmin = !!session.currentUser?.metadata?.isAdmin;
     return {
-      canInvite: canInviteParticipants(isAdmin),
+      isRecorder: !!session.currentUser?.isRecorder,
       showTooltip: session.userDeviceType === 'desktop',
     };
   }, []);
@@ -24,7 +22,7 @@ const InviteIcon = () => {
     setShowInviteModal(false);
   }, []);
 
-  if (!canInvite) {
+  if (isRecorder) {
     return null;
   }
 

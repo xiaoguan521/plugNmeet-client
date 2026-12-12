@@ -8,7 +8,6 @@ import RemoveParticipantAlertModal, {
 } from './removeParticipantAlertModal';
 import RandomPickerModal from './randomPickerModal';
 import InviteParticipantModal from './inviteParticipantModal';
-import { canInviteParticipants } from './inviteService';
 import { SearchIconSVG } from '../../assets/Icons/SearchIconSVG';
 import { CloseIconSVG } from '../../assets/Icons/CloseIconSVG';
 import { ShuffleIconSVG } from '../../assets/Icons/ShuffleIconSVG';
@@ -40,7 +39,7 @@ const ParticipantsComponent = () => {
         currentIsAdmin: isAdmin,
         currentUserUserId: currentUser?.userId,
         allowViewOtherUsers: !!session.currentRoom.metadata?.roomFeatures?.allowViewOtherUsersList,
-        canInvite: canInviteParticipants(isAdmin),
+        canInvite: !currentUser?.isRecorder,
       };
     }, []);
 
