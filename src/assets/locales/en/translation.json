@@ -272,6 +272,8 @@
       "open": "Invite Participants",
       "title": "Invite Participants",
       "search-placeholder": "Search by name",
+      "org-root": "Organization",
+      "dept-member-count": "{{count}}",
       "loading": "Loading users...",
       "empty": "No users found",
       "already-in-room": "In meeting",

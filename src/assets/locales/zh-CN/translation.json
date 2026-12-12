@@ -270,6 +270,8 @@
       "open": "邀请参会者",
       "title": "邀请参会者",
       "search-placeholder": "搜索姓名",
+      "org-root": "组织架构",
+      "dept-member-count": "{{count}}人",
       "loading": "正在加载人员列表...",
       "empty": "未找到可邀请的人员",
       "already-in-room": "已在会中",

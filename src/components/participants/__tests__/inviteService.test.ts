@@ -11,6 +11,7 @@ vi.mock('../../../helpers/utils', () => ({
 import {
   buildInRoomIdSet,
   canInviteParticipants,
+  fetchInviteOrgTree,
   getInviteParticipantsConfig,
   IInviteContext,
   IInviteParticipantsConfig,
@@ -168,11 +169,95 @@ describe('searchInviteCandidates', () => {
     const parsed = new URL(String(reqUrl));
     expect(parsed.origin + parsed.pathname).toBe('https://oa.example.com/api/users/search');
     expect(parsed.searchParams.get('keyword')).toBe('孙');
+    expect(parsed.searchParams.get('dept_id')).toBeNull();
     expect(parsed.searchParams.get('room_id')).toBe('oa-mtg-001');
     expect(parsed.searchParams.get('room_sid')).toBe('sid-001');
     expect((reqInit?.headers as Record<string, string> | undefined)?.Authorization).toBe(
       'Bearer pnm-jwt-token',
     );
+  });
+});
+
+describe('fetchInviteOrgTree', () => {
+  it('returns both users and departments and forwards dept_id on drill-down', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: true,
+          users: [{ user_id: '200035624', name: '郭永强', department: '执行委员会' }],
+          departments: [
+            { dept_id: '130110000609', name: '贵州数字', type: 'org', user_num: 232 },
+            { dept_id: '13011000060901', name: '营销项目部', type: 'dept', user_num: 3 },
+            { dept_id: '13011000060901', name: '重复部门应去重', type: 'dept', user_num: 3 },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const cfg: IInviteParticipantsConfig = {
+      enabled: true,
+      adminOnly: false,
+      searchUsersUrl: 'https://oa.example.com/ext/client/org/tree',
+      inviteUsersUrl: '',
+      authHeaderName: 'Authorization',
+      authTokenPrefix: 'Bearer ',
+      useMock: false,
+    };
+
+    const res = await fetchInviteOrgTree({ deptId: '130110000609' }, baseContext, undefined, cfg);
+    expect(res.users).toEqual([
+      { user_id: '200035624', name: '郭永强', department: '执行委员会', avatar: undefined },
+    ]);
+    expect(res.departments).toEqual([
+      {
+        dept_id: '130110000609',
+        name: '贵州数字',
+        parent_id: undefined,
+        type: 'org',
+        user_num: 232,
+      },
+      {
+        dept_id: '13011000060901',
+        name: '营销项目部',
+        parent_id: undefined,
+        type: 'dept',
+        user_num: 3,
+      },
+    ]);
+
+    const [reqUrl] = fetchSpy.mock.calls[0];
+    const parsed = new URL(String(reqUrl));
+    expect(parsed.searchParams.get('dept_id')).toBe('130110000609');
+    expect(parsed.searchParams.get('keyword')).toBeNull();
+  });
+
+  it('supports mock tree browsing and keyword search', async () => {
+    const cfg: IInviteParticipantsConfig = {
+      enabled: true,
+      adminOnly: false,
+      searchUsersUrl: '',
+      inviteUsersUrl: '',
+      authHeaderName: 'Authorization',
+      authTokenPrefix: 'Bearer ',
+      useMock: true,
+    };
+
+    const root = await fetchInviteOrgTree({}, baseContext, undefined, cfg);
+    expect(root.users.length).toBeGreaterThan(0);
+    expect(root.departments.length).toBeGreaterThan(0);
+
+    const sub = await fetchInviteOrgTree(
+      { deptId: root.departments[0].dept_id },
+      baseContext,
+      undefined,
+      cfg,
+    );
+    expect(sub.users.length).toBeGreaterThan(0);
+
+    const searched = await fetchInviteOrgTree({ keyword: '陈七' }, baseContext, undefined, cfg);
+    expect(searched.users).toEqual([expect.objectContaining({ name: '陈七' })]);
+    expect(searched.departments).toEqual([]);
   });
 });
 

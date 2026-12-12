@@ -27,6 +27,24 @@ export interface IInviteCandidate {
   avatar?: string;
 }
 
+export interface IInviteDepartment {
+  dept_id: string;
+  name: string;
+  parent_id?: string;
+  type?: string;
+  user_num?: number;
+}
+
+export interface IInviteOrgResult {
+  users: IInviteCandidate[];
+  departments: IInviteDepartment[];
+}
+
+export interface IInviteOrgQuery {
+  keyword?: string;
+  deptId?: string;
+}
+
 export interface IInviteContext {
   roomId: string;
   roomSid: string;
@@ -62,6 +80,28 @@ export const MOCK_INVITE_CANDIDATES: IInviteCandidate[] = [
   { user_id: 'oa-emp-1004', name: '赵六', department: '业务一部' },
   { user_id: 'oa-emp-1005', name: '陈七', department: '业务二部' },
 ];
+
+const MOCK_ORG_TREE: Record<string, IInviteOrgResult> = {
+  '': {
+    users: MOCK_INVITE_CANDIDATES.slice(0, 2),
+    departments: [
+      { dept_id: 'mock-dept-1', name: '研发中心', type: 'dept', user_num: 3 },
+      { dept_id: 'mock-org-1', name: '分公司', type: 'org', user_num: 2 },
+    ],
+  },
+  'mock-dept-1': {
+    users: MOCK_INVITE_CANDIDATES.slice(2, 4),
+    departments: [{ dept_id: 'mock-dept-1-1', name: '前端项目组', type: 'dept', user_num: 1 }],
+  },
+  'mock-dept-1-1': {
+    users: MOCK_INVITE_CANDIDATES.slice(4, 5),
+    departments: [],
+  },
+  'mock-org-1': {
+    users: MOCK_INVITE_CANDIDATES.slice(3, 5),
+    departments: [],
+  },
+};
 
 export function getInviteParticipantsConfig(): IInviteParticipantsConfig {
   const raw = getConfigValue<Partial<IInviteParticipantsConfig> | undefined>(
@@ -135,13 +175,19 @@ function normalizeCandidates(payload: unknown): IInviteCandidate[] {
     return [];
   }
   const obj = payload as Record<string, unknown>;
+  const dataObj =
+    obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data)
+      ? (obj.data as Record<string, unknown>)
+      : undefined;
   const rawList = Array.isArray(obj.users)
     ? obj.users
-    : Array.isArray(obj.data)
-      ? obj.data
-      : Array.isArray(obj.list)
-        ? obj.list
-        : [];
+    : Array.isArray(dataObj?.users)
+      ? dataObj.users
+      : Array.isArray(obj.data)
+        ? obj.data
+        : Array.isArray(obj.list)
+          ? obj.list
+          : [];
 
   const result: IInviteCandidate[] = [];
   for (const item of rawList) {
@@ -164,28 +210,86 @@ function normalizeCandidates(payload: unknown): IInviteCandidate[] {
   return result;
 }
 
-export async function searchInviteCandidates(
-  keyword: string,
+function normalizeDepartments(payload: unknown): IInviteDepartment[] {
+  if (!payload || typeof payload !== 'object') {
+    return [];
+  }
+  const obj = payload as Record<string, unknown>;
+  const dataObj =
+    obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data)
+      ? (obj.data as Record<string, unknown>)
+      : undefined;
+  const rawList = Array.isArray(obj.departments)
+    ? obj.departments
+    : Array.isArray(dataObj?.departments)
+      ? dataObj.departments
+      : [];
+
+  const result: IInviteDepartment[] = [];
+  const seen = new Set<string>();
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') {
+      continue;
+    }
+    const rec = item as Record<string, unknown>;
+    const deptId = String(rec.dept_id ?? rec.deptId ?? rec.id ?? '').trim();
+    const name = String(rec.name ?? rec.dept_name ?? rec.deptName ?? '').trim();
+    if (!deptId || !name || seen.has(deptId)) {
+      continue;
+    }
+    seen.add(deptId);
+    const parentRaw = rec.parent_id ?? rec.parentId;
+    const rawUserNum = rec.user_num ?? rec.userNum ?? rec.usernum;
+    const parsedUserNum =
+      typeof rawUserNum === 'number'
+        ? rawUserNum
+        : typeof rawUserNum === 'string' && rawUserNum.trim() !== ''
+          ? Number(rawUserNum)
+          : undefined;
+    result.push({
+      dept_id: deptId,
+      name,
+      parent_id: typeof parentRaw === 'string' && parentRaw.trim() ? parentRaw.trim() : undefined,
+      type: typeof rec.type === 'string' && rec.type.trim() ? rec.type.trim() : undefined,
+      user_num:
+        typeof parsedUserNum === 'number' && Number.isFinite(parsedUserNum) && parsedUserNum >= 0
+          ? parsedUserNum
+          : undefined,
+    });
+  }
+  return result;
+}
+
+export async function fetchInviteOrgTree(
+  query: IInviteOrgQuery,
   context: IInviteContext,
   signal?: AbortSignal,
   config: IInviteParticipantsConfig = getInviteParticipantsConfig(),
-): Promise<IInviteCandidate[]> {
-  const trimmed = keyword.trim();
+): Promise<IInviteOrgResult> {
+  const trimmedKeyword = (query.keyword ?? '').trim();
+  const trimmedDeptId = (query.deptId ?? '').trim();
 
   if (config.useMock) {
     if (signal?.aborted) {
       throw new DOMException('Aborted', 'AbortError');
     }
-    if (!trimmed) {
-      return [...MOCK_INVITE_CANDIDATES];
+    if (trimmedKeyword) {
+      const q = trimmedKeyword.toLowerCase();
+      return {
+        users: MOCK_INVITE_CANDIDATES.filter(
+          (u) =>
+            u.name.toLowerCase().includes(q) ||
+            u.user_id.toLowerCase().includes(q) ||
+            (u.department?.toLowerCase().includes(q) ?? false),
+        ),
+        departments: [],
+      };
     }
-    const q = trimmed.toLowerCase();
-    return MOCK_INVITE_CANDIDATES.filter(
-      (u) =>
-        u.name.toLowerCase().includes(q) ||
-        u.user_id.toLowerCase().includes(q) ||
-        (u.department?.toLowerCase().includes(q) ?? false),
-    );
+    const node = MOCK_ORG_TREE[trimmedDeptId] ?? { users: [], departments: [] };
+    return {
+      users: [...node.users],
+      departments: [...node.departments],
+    };
   }
 
   if (!config.searchUsersUrl) {
@@ -197,8 +301,10 @@ export async function searchInviteCandidates(
       ? window.location.origin
       : 'http://localhost';
   const url = new URL(config.searchUsersUrl, base);
-  if (trimmed) {
-    url.searchParams.set('keyword', trimmed);
+  if (trimmedKeyword) {
+    url.searchParams.set('keyword', trimmedKeyword);
+  } else if (trimmedDeptId) {
+    url.searchParams.set('dept_id', trimmedDeptId);
   }
   if (context.roomId) {
     url.searchParams.set('room_id', context.roomId);
@@ -225,7 +331,26 @@ export async function searchInviteCandidates(
     throw new Error(typeof data.msg === 'string' && data.msg ? data.msg : 'Failed to search users');
   }
 
-  return normalizeCandidates(data);
+  return {
+    users: normalizeCandidates(data),
+    departments: normalizeDepartments(data),
+  };
+}
+
+export async function searchInviteCandidates(
+  keyword: string,
+  context: IInviteContext,
+  signal?: AbortSignal,
+  config: IInviteParticipantsConfig = getInviteParticipantsConfig(),
+): Promise<IInviteCandidate[]> {
+  if (config.useMock && !keyword.trim()) {
+    if (signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError');
+    }
+    return [...MOCK_INVITE_CANDIDATES];
+  }
+  const result = await fetchInviteOrgTree({ keyword }, context, signal, config);
+  return result.users;
 }
 
 export async function submitInviteParticipants(
