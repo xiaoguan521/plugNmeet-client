@@ -17,45 +17,45 @@
   --shadow-input-focus: 0px 0px 0px 4px rgba(124, 206, 247, 0.25);
   --shadow-video-name: 0px 1px 4px 0px rgba(0, 0, 0, 0.25);
 
-  --color-primary-color: #004d90;
-  --color-secondary-color: #24aef7;
-  --color-brand-red: #ed2139;
-  --color-dark-primary: #01102b;
-  --color-dark-secondary: #001222;
-  --color-dark-secondary2: #0b2d65;
-  --color-dark-secondary3: #031a3e;
-  --color-dark-text: #a7cced;
-  --color-Blue: #00a1f2;
-  --color-Dark-blue: #069;
+  --color-primary-color: #006eff;
+  --color-secondary-color: #267eff;
+  --color-brand-red: #f54a45;
+  --color-dark-primary: #1e2025;
+  --color-dark-secondary: #141518;
+  --color-dark-secondary2: #262930;
+  --color-dark-secondary3: #2d3139;
+  --color-dark-text: #e5e7eb;
+  --color-Blue: #006eff;
+  --color-Dark-blue: #0052cc;
 
   --color-Gray-25: #fafcff;
-  --color-Gray-50: #f0f6fc;
-  --color-Gray-100: #e1edfa;
-  --color-Gray-200: #d3e5f7;
-  --color-Gray-300: #c2daf2;
-  --color-Gray-500: rgba(143, 173, 204, 1);
-  --color-Gray-600: #7493b2;
-  --color-Gray-700: #4d6680;
-  --color-Gray-800: #233240;
-  --color-Gray-900: #131d26;
-  --color-Gray-950: #0c131a;
+  --color-Gray-50: #f3f5f8;
+  --color-Gray-100: #e5e8ee;
+  --color-Gray-200: #d5dbe4;
+  --color-Gray-300: #c2cad6;
+  --color-Gray-500: #8c95a3;
+  --color-Gray-600: #6c7482;
+  --color-Gray-700: #383c45;
+  --color-Gray-800: #2a2d35;
+  --color-Gray-900: #1b1d22;
+  --color-Gray-950: #111317;
 
   --color-Red-25: #fffafa;
   --color-Red-50: #fcf0f0;
   --color-Red-100: rgba(250, 225, 225, 1);
   --color-Red-200: #f7baba;
-  --color-Red-400: #fa3232;
-  --color-Red-600: #cc0000;
-  --color-Red-700: #900;
+  --color-Red-400: #f54a45;
+  --color-Red-600: #d9363e;
+  --color-Red-700: #b3262e;
 
   --color-Green-100: rgba(225, 250, 239, 1);
-  --color-Green-700: rgba(0, 153, 89, 1);
+  --color-Green-700: #28c76f;
 
-  --color-Blue2-50: #f0f8fc;
-  --color-Blue2-500: #00a1f2;
-  --color-Blue2-600: #08c;
-  --color-Blue2-700: #069;
-  --color-Blue2-800: rgba(0, 85, 128, 1);
+  --color-Blue2-50: #edf4ff;
+  --color-Blue2-500: #006eff;
+  --color-Blue2-600: #005ad4;
+  --color-Blue2-700: #0047ab;
+  --color-Blue2-800: #003885;
 
   --radius-tlbl-d: 0 0 20px 20px;
   --radius-trbr-d: 20px 20px 0 0;

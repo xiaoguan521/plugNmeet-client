@@ -10,6 +10,7 @@ import { useTranslationTranscription } from './hooks/useTranslationTranscription
 import { useVideoLayout } from './hooks/useVideoLayout';
 
 import AudioElements from '../media-elements/audios';
+import AudioParticipantsGrid from '../media-elements/audio-participants-grid';
 import LayoutWrapper from './layoutWrapper';
 import { useInsightsAiTextChat } from './hooks/useInsightsAiTextChat';
 import { useNotepadController } from '../shared-notepad/useNotepadController';
@@ -61,6 +62,13 @@ const MainView = ({
   const screenShareElementsElm = useScreenShareElements(hasScreenShareSubscribers);
   const translationTranscriptionElm = useTranslationTranscription();
 
+  const showAudioParticipantsGrid =
+    !hasVideoSubscribers &&
+    !hasScreenShareSubscribers &&
+    !isActiveWhiteboard &&
+    !isActiveExternalMediaPlayer &&
+    !isActiveDisplayExternalLink;
+
   return (
     <>
       <LayoutWrapper
@@ -69,6 +77,7 @@ const MainView = ({
         showVerticalVideoView={showVerticalVideoView}
         pinCamUserId={pinCamUserId}
       >
+        {showAudioParticipantsGrid && <AudioParticipantsGrid />}
         {videosComponentElm}
         {screenShareElementsElm}
         {sharedNotepadElm}

@@ -13,6 +13,7 @@ import { SearchIconSVG } from '../../assets/Icons/SearchIconSVG';
 import { CloseIconSVG } from '../../assets/Icons/CloseIconSVG';
 import { ShuffleIconSVG } from '../../assets/Icons/ShuffleIconSVG';
 import { UserPlusIconSVG } from '../../assets/Icons/UserPlusIconSVG';
+import useMuteAll from '../footer/icons/menus/hooks/useMuteAll';
 
 import { store, useAppDispatch, useAppSelector } from '../../store';
 import { selectVisibleParticipants } from '../../store/slices/participantSlice';
@@ -27,6 +28,7 @@ const ParticipantsComponent = () => {
   const [showRandomPicker, setShowRandomPicker] = useState<boolean>(false);
   const [showInviteModal, setShowInviteModal] = useState<boolean>(false);
   const [highlightedUserId, setHighlightedUserId] = useState<string>();
+  const { muteAllUsers } = useMuteAll();
 
   const { currentUser, currentIsAdmin, currentUserUserId, allowViewOtherUsers, canInvite } =
     useMemo(() => {
@@ -115,18 +117,18 @@ const ParticipantsComponent = () => {
   );
 
   return (
-    <div className="side-panel-bg-color relative z-10 w-full bg-Gray-25 dark:bg-dark-primary border-s border-Gray-200 dark:border-Gray-800 h-full">
+    <div className="side-panel-bg-color relative z-10 w-full bg-Gray-25 dark:bg-dark-primary border-s border-Gray-200 dark:border-white/10 h-full flex flex-col">
       <button
         ref={closeBtnRef}
         type="button"
         aria-label={t('close').toString()}
-        className="absolute z-50 end-3 3xl:end-5 top-0 h-10 inline-flex items-center justify-center text-Gray-600 dark:text-white cursor-pointer focus-ring"
+        className="absolute z-50 end-3 3xl:end-5 top-0 h-10 inline-flex items-center justify-center text-Gray-600 dark:text-gray-300 hover:text-Gray-950 dark:hover:text-white cursor-pointer focus-ring"
         onClick={closePanel}
       >
         <CloseIconSVG />
       </button>
-      <div className="inner-wrapper relative z-20 w-full">
-        <div className="top flex items-center h-10 px-3 3xl:px-5">
+      <div className="inner-wrapper relative z-20 w-full flex flex-col flex-1 min-h-0">
+        <div className="top shrink-0 flex items-center h-10 px-3 3xl:px-5">
           <p className="min-w-0 truncate text-sm text-Gray-950 dark:text-white font-medium leading-tight">
             {t('left-panel.participants', {
               total: participants.length,
@@ -139,7 +141,7 @@ const ParticipantsComponent = () => {
                   type="button"
                   aria-label={t('left-panel.invite.open').toString()}
                   title={t('left-panel.invite.open').toString()}
-                  className="inline-flex items-center justify-center w-9 h-9 md:w-7 md:h-7 rounded-lg text-Gray-600 dark:text-white hover:bg-Gray-100 dark:hover:bg-Gray-800 transition-colors duration-200 cursor-pointer focus-ring"
+                  className="inline-flex items-center justify-center w-8 h-8 md:w-7 md:h-7 rounded-lg text-Gray-600 dark:text-gray-300 hover:bg-Gray-100 dark:hover:bg-white/10 transition-colors duration-150 cursor-pointer focus-ring"
                   onClick={() => setShowInviteModal(true)}
                 >
                   <UserPlusIconSVG />
@@ -150,7 +152,7 @@ const ParticipantsComponent = () => {
                   type="button"
                   aria-label={t('left-panel.picker.open').toString()}
                   title={t('left-panel.picker.open').toString()}
-                  className="inline-flex items-center justify-center w-9 h-9 md:w-7 md:h-7 rounded-lg text-Gray-600 dark:text-white hover:bg-Gray-100 dark:hover:bg-Gray-800 transition-colors duration-200 cursor-pointer focus-ring"
+                  className="inline-flex items-center justify-center w-8 h-8 md:w-7 md:h-7 rounded-lg text-Gray-600 dark:text-gray-300 hover:bg-Gray-100 dark:hover:bg-white/10 transition-colors duration-150 cursor-pointer focus-ring"
                   onClick={() => setShowRandomPicker(true)}
                 >
                   <ShuffleIconSVG />
@@ -159,9 +161,9 @@ const ParticipantsComponent = () => {
             </div>
           )}
         </div>
-        <div className="search-participants-wrap h-[55px] flex items-center px-3 3xl:px-5 border-y border-Gray-200 dark:border-Gray-800">
+        <div className="search-participants-wrap shrink-0 h-[52px] flex items-center px-3 3xl:px-5 border-y border-Gray-200 dark:border-white/10">
           <div className="w-full relative">
-            <div className="search-icon text-Gray-600 dark:text-white absolute top-1/2 -translate-y-1/2 start-3 3xl:start-4 pointer-events-none">
+            <div className="search-icon text-Gray-500 dark:text-gray-400 absolute top-1/2 -translate-y-1/2 start-3 3xl:start-4 pointer-events-none">
               <SearchIconSVG />
             </div>
             <input
@@ -170,13 +172,13 @@ const ParticipantsComponent = () => {
               name="search-participants"
               id="search-participants"
               placeholder={t('left-panel.search-participant')}
-              className="text-Gray-950 dark:text-white placeholder:text-Gray-600 dark:placeholder:text-white h-9 rounded-lg 3xl:rounded-[15px] bg-white dark:bg-dark-primary border border-Gray-200 dark:border-Gray-800 w-full ps-8 3xl:ps-10 outline-hidden focus-ring text-xs 3xl:text-sm"
+              className="text-Gray-950 dark:text-white placeholder:text-Gray-500 dark:placeholder:text-gray-400 h-9 rounded-lg bg-white dark:bg-dark-secondary2 border border-Gray-200 dark:border-white/10 w-full ps-8 3xl:ps-10 outline-hidden focus-ring text-xs 3xl:text-sm"
               onChange={(e) => setSearchParticipant(e.target.value)}
             />
           </div>
         </div>
 
-        <div ref={outerRef as any} className="scrollBar overflow-auto h-[calc(100vh-240px)]">
+        <div ref={outerRef as any} className="scrollBar overflow-auto flex-1 min-h-0">
           <ul
             className="all-participants-wrap px-2 xl:px-3 3xl:px-5 list-none"
             ref={innerRef as any}
@@ -185,13 +187,36 @@ const ParticipantsComponent = () => {
               <li
                 key={index}
                 ref={measureRef}
-                className="w-full list-none min-h-[40px] 3xl:min-h-[60px] py-1 flex items-center"
+                className="w-full list-none min-h-[40px] 3xl:min-h-[52px] py-1 flex items-center"
               >
                 {renderParticipant(index)}
               </li>
             ))}
           </ul>
         </div>
+
+        {(currentIsAdmin || canInvite) && (
+          <div className="shrink-0 px-3 3xl:px-5 py-2.5 border-t border-Gray-200 dark:border-white/10 flex items-center gap-2 bg-white dark:bg-dark-primary">
+            {currentIsAdmin && (
+              <button
+                type="button"
+                onClick={muteAllUsers}
+                className="flex-1 h-8 px-3 rounded-lg text-xs font-medium bg-Gray-100 hover:bg-Gray-200 dark:bg-dark-secondary2 dark:hover:bg-white/15 text-Gray-900 dark:text-gray-100 border border-Gray-200 dark:border-white/10 transition-colors duration-150 cursor-pointer focus-ring whitespace-nowrap"
+              >
+                {t('footer.labels.mute-all')}
+              </button>
+            )}
+            {canInvite && (
+              <button
+                type="button"
+                onClick={() => setShowInviteModal(true)}
+                className="flex-1 h-8 px-3 rounded-lg text-xs font-medium bg-[#006EFF] hover:bg-[#005AD4] text-white transition-colors duration-150 cursor-pointer focus-ring whitespace-nowrap"
+              >
+                {t('footer.labels.invite')}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {removeParticipantData && (

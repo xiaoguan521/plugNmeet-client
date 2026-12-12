@@ -10,32 +10,136 @@ import { LoadingIcon } from '../../../assets/Icons/Loading';
 
 /** Hide spinner even if media events never fire (headless Chrome / MediaStream quirks). */
 const LOADED_FALLBACK_MS = 3000;
+const MIN_SCALE = 1;
+const MAX_SCALE = 4;
+const ZOOM_STEP = 0.25;
+const DOUBLE_TAP_MS = 280;
 
 interface IVideoElmProps {
   track: RemoteTrackPublication | LocalTrackPublication;
   userId?: string;
 }
 
+interface IOffset {
+  x: number;
+  y: number;
+}
+
+const clamp = (val: number, min: number, max: number) => Math.min(max, Math.max(min, val));
+
+const getTouchDistance = (touches: React.TouchList) => {
+  const dx = touches[0].clientX - touches[1].clientX;
+  const dy = touches[0].clientY - touches[1].clientY;
+  return Math.hypot(dx, dy);
+};
+
 const VideoElm = ({ track, userId }: IVideoElmProps) => {
   const { t } = useTranslation();
-  const ref = useRef<HTMLVideoElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
   const isNatsServerConnected = useAppSelector((state) => state.roomSettings.isNatsServerConnected);
   const name = userId
     ? (participantsSelector.selectById(store.getState(), userId)?.name ?? userId)
     : '';
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [scale, setScale] = useState<number>(MIN_SCALE);
+  const [offset, setOffset] = useState<IOffset>({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+
   const self = useMemo(() => track instanceof LocalTrackPublication, [track]);
+
+  // Refs for smooth drag & pinch gestures without stale closures.
+  const scaleRef = useRef(scale);
+  const offsetRef = useRef(offset);
+  scaleRef.current = scale;
+  offsetRef.current = offset;
+
+  const dragStartRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const pinchStartRef = useRef<{ distance: number; scale: number } | null>(null);
+  const lastTapRef = useRef<number>(0);
 
   const markLoaded = useCallback(() => setIsLoaded(true), []);
 
+  const clampOffset = useCallback((nextOffset: IOffset, targetScale: number): IOffset => {
+    if (targetScale <= MIN_SCALE || !viewportRef.current) {
+      return { x: 0, y: 0 };
+    }
+    const { clientWidth, clientHeight } = viewportRef.current;
+    const maxX = ((targetScale - 1) * clientWidth) / 2;
+    const maxY = ((targetScale - 1) * clientHeight) / 2;
+    return {
+      x: clamp(nextOffset.x, -maxX, maxX),
+      y: clamp(nextOffset.y, -maxY, maxY),
+    };
+  }, []);
+
+  const applyScale = useCallback(
+    (nextScale: number) => {
+      const clampedScale = Number(clamp(nextScale, MIN_SCALE, MAX_SCALE).toFixed(2));
+      setScale(clampedScale);
+      setOffset((prev) => clampOffset(prev, clampedScale));
+    },
+    [clampOffset],
+  );
+
+  const resetZoom = useCallback(() => {
+    setScale(MIN_SCALE);
+    setOffset({ x: 0, y: 0 });
+  }, []);
+
+  const zoomIn = useCallback(() => {
+    applyScale(scaleRef.current + ZOOM_STEP);
+  }, [applyScale]);
+
+  const zoomOut = useCallback(() => {
+    applyScale(scaleRef.current - ZOOM_STEP);
+  }, [applyScale]);
+
+  const toggleDoubleTapZoom = useCallback(() => {
+    if (scaleRef.current > MIN_SCALE) {
+      resetZoom();
+    } else {
+      applyScale(2);
+    }
+  }, [applyScale, resetZoom]);
+
+  // Re-clamp pan offset when viewport resizes (e.g., side panel toggle or mobile rotation).
   useEffect(() => {
-    const el = ref.current;
+    const viewport = viewportRef.current;
+    if (!viewport || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      setOffset((prev) => clampOffset(prev, scaleRef.current));
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [clampOffset]);
+
+  // Sync fullscreen button state.
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(
+        document.fullscreenElement === containerRef.current ||
+          document.fullscreenElement === videoRef.current,
+      );
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  useEffect(() => {
+    const el = videoRef.current;
     const videoTrack = track.videoTrack;
     if (!el || !videoTrack) {
       return;
     }
 
     setIsLoaded(false);
+    resetZoom();
     videoTrack.attach(el);
 
     const tryMarkLoaded = () => {
@@ -68,10 +172,10 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
       window.clearTimeout(fallbackId);
       videoTrack.detach(el);
     };
-  }, [track.videoTrack, markLoaded]);
+  }, [track.videoTrack, markLoaded, resetZoom]);
 
   useEffect(() => {
-    const el = ref.current;
+    const el = videoRef.current;
     if (!el) {
       return;
     }
@@ -84,57 +188,292 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
 
   const fullScreen = useCallback(() => {
     if (!document.fullscreenElement) {
-      ref.current?.requestFullscreen().catch((err) => {
-        alert(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
-      });
+      const target = containerRef.current ?? videoRef.current;
+      if (target?.requestFullscreen) {
+        target.requestFullscreen().catch((err) => {
+          console.error('fullscreen request failed', err);
+        });
+      } else {
+        // Fallback for iOS Safari where only <video> supports webkitEnterFullscreen.
+        const webkitVideo = videoRef.current as
+          | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
+          | null;
+        webkitVideo?.webkitEnterFullscreen?.();
+      }
     } else {
       document.exitFullscreen().catch((e) => console.error('exit fullscreen failed', e));
     }
   }, []);
 
+  // Desktop wheel zoom
+  const handleWheel = useCallback(
+    (e: React.WheelEvent<HTMLDivElement>) => {
+      if (self || !isLoaded) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP;
+      applyScale(scaleRef.current + delta);
+    },
+    [self, isLoaded, applyScale],
+  );
+
+  // Desktop mouse drag when zoomed in
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (self || !isLoaded || scaleRef.current <= MIN_SCALE || e.button !== 0) return;
+      e.preventDefault();
+      setIsDragging(true);
+      dragStartRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        ox: offsetRef.current.x,
+        oy: offsetRef.current.y,
+      };
+    },
+    [self, isLoaded],
+  );
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!dragStartRef.current) return;
+      const dx = e.clientX - dragStartRef.current.x;
+      const dy = e.clientY - dragStartRef.current.y;
+      setOffset(
+        clampOffset(
+          { x: dragStartRef.current.ox + dx, y: dragStartRef.current.oy + dy },
+          scaleRef.current,
+        ),
+      );
+    },
+    [clampOffset],
+  );
+
+  const stopMouseDrag = useCallback(() => {
+    dragStartRef.current = null;
+    setIsDragging(false);
+  }, []);
+
+  // Mobile touch pinch-to-zoom, single-finger pan, and double-tap zoom
+  const handleTouchStart = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      if (self || !isLoaded) return;
+
+      if (e.touches.length === 2) {
+        dragStartRef.current = null;
+        setIsDragging(false);
+        pinchStartRef.current = {
+          distance: getTouchDistance(e.touches),
+          scale: scaleRef.current,
+        };
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTapRef.current < DOUBLE_TAP_MS) {
+          lastTapRef.current = 0;
+          toggleDoubleTapZoom();
+          return;
+        }
+        lastTapRef.current = now;
+
+        if (scaleRef.current > MIN_SCALE) {
+          const touch = e.touches[0];
+          setIsDragging(true);
+          dragStartRef.current = {
+            x: touch.clientX,
+            y: touch.clientY,
+            ox: offsetRef.current.x,
+            oy: offsetRef.current.y,
+          };
+        }
+      }
+    },
+    [self, isLoaded, toggleDoubleTapZoom],
+  );
+
+  const handleTouchMove = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      if (self || !isLoaded) return;
+
+      if (e.touches.length === 2 && pinchStartRef.current) {
+        const currentDistance = getTouchDistance(e.touches);
+        if (pinchStartRef.current.distance > 0) {
+          const ratio = currentDistance / pinchStartRef.current.distance;
+          applyScale(pinchStartRef.current.scale * ratio);
+        }
+        return;
+      }
+
+      if (e.touches.length === 1 && dragStartRef.current) {
+        const touch = e.touches[0];
+        const dx = touch.clientX - dragStartRef.current.x;
+        const dy = touch.clientY - dragStartRef.current.y;
+        setOffset(
+          clampOffset(
+            { x: dragStartRef.current.ox + dx, y: dragStartRef.current.oy + dy },
+            scaleRef.current,
+          ),
+        );
+      }
+    },
+    [self, isLoaded, applyScale, clampOffset],
+  );
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length < 2) {
+      pinchStartRef.current = null;
+    }
+    if (e.touches.length === 0) {
+      dragStartRef.current = null;
+      setIsDragging(false);
+    }
+  }, []);
+
+  const isZoomed = scale > MIN_SCALE;
+  const zoomPercent = Math.round(scale * 100);
+
   return (
-    <div className="screen-share-video group relative w-full h-full flex flex-col overflow-hidden">
-      <div className="relative w-full flex-1 min-h-0">
+    <div
+      ref={containerRef}
+      className="screen-share-video group relative w-full h-full flex flex-col overflow-hidden bg-black/95"
+    >
+      <div
+        ref={viewportRef}
+        role="presentation"
+        className={clsx('relative w-full flex-1 min-h-0 overflow-hidden select-none', {
+          'touch-none': !self && isLoaded,
+          'cursor-grab': !self && isLoaded && isZoomed && !isDragging,
+          'cursor-grabbing': !self && isLoaded && isZoomed && isDragging,
+        })}
+        onWheel={handleWheel}
+        onDoubleClick={() => {
+          if (!self && isLoaded) {
+            toggleDoubleTapZoom();
+          }
+        }}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={stopMouseDrag}
+        onMouseLeave={stopMouseDrag}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+      >
         {!isLoaded && (
-          <div className="loading-status absolute flex h-full w-full items-center justify-center bg-black/50">
+          <div className="loading-status absolute z-20 flex h-full w-full items-center justify-center bg-black/50">
             <LoadingIcon
               className="inline h-10 w-10 animate-spin text-gray-200"
-              fillColor="#004D90"
+              fillColor="#006EFF"
             />
           </div>
         )}
-        {isLoaded && (
-          <button
-            className="absolute z-10 bottom-2 end-2 p-1 bg-black/50 rounded-md opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-            onClick={fullScreen}
-            aria-label="Fullscreen"
-          >
-            <i className="icon pnm-fullscreen text-[18px] text-white" />
-          </button>
+
+        {/* Top-left floating presenter pill (does not steal vertical height on mobile) */}
+        {!self && userId && name && (
+          <div className="pointer-events-none absolute top-2 start-2 z-20 max-w-[calc(100%-16px)] bg-black/65 backdrop-blur-xs rounded-md px-2.5 py-1 border border-white/10">
+            <span className="block truncate text-[11px] sm:text-xs font-medium text-white">
+              {t('notifications.screenshare-presenter', { name })}
+            </span>
+          </div>
         )}
+
+        {/* Bottom-right zoom & fullscreen toolbar: always visible on mobile or while zoomed, hover on desktop */}
+        {isLoaded && (
+          <div
+            role="toolbar"
+            tabIndex={-1}
+            aria-label={t('footer.labels.zoom-in').toString()}
+            className={clsx(
+              'absolute z-20 bottom-2.5 end-2.5 flex items-center gap-1 px-1.5 py-1 rounded-lg bg-black/70 backdrop-blur-xs border border-white/15 text-white transition-opacity duration-200',
+              isZoomed ? 'opacity-100' : 'opacity-90 md:opacity-0 md:group-hover:opacity-100',
+            )}
+            onMouseDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+          >
+            {!self && (
+              <>
+                <button
+                  type="button"
+                  onClick={zoomOut}
+                  disabled={scale <= MIN_SCALE}
+                  aria-label={t('footer.labels.zoom-out').toString()}
+                  title={t('footer.labels.zoom-out').toString()}
+                  className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-base font-medium leading-none"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  onClick={resetZoom}
+                  disabled={!isZoomed}
+                  aria-label={t('footer.labels.zoom-reset').toString()}
+                  title={t('footer.labels.zoom-reset').toString()}
+                  className="min-w-[44px] h-7 px-1.5 flex items-center justify-center rounded-md hover:bg-white/15 disabled:opacity-80 cursor-pointer text-xs tabular-nums"
+                >
+                  {zoomPercent}%
+                </button>
+                <button
+                  type="button"
+                  onClick={zoomIn}
+                  disabled={scale >= MAX_SCALE}
+                  aria-label={t('footer.labels.zoom-in').toString()}
+                  title={t('footer.labels.zoom-in').toString()}
+                  className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-base font-medium leading-none"
+                >
+                  +
+                </button>
+                <div className="w-px h-4 bg-white/20 mx-0.5" />
+              </>
+            )}
+            <button
+              type="button"
+              className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-white/15 cursor-pointer"
+              onClick={fullScreen}
+              aria-label={
+                isFullscreen
+                  ? t('footer.labels.exit-fullscreen').toString()
+                  : t('footer.labels.fullscreen').toString()
+              }
+              title={
+                isFullscreen
+                  ? t('footer.labels.exit-fullscreen').toString()
+                  : t('footer.labels.fullscreen').toString()
+              }
+            >
+              <i className="icon pnm-fullscreen text-[15px] text-white" />
+            </button>
+          </div>
+        )}
+
         <video
-          ref={ref}
-          className={clsx('video-player absolute w-full h-full', {
-            'self-screen-share !w-auto !h-52 !start-1/2 !top-1/2 ltr:!-translate-x-1/2 rtl:!translate-x-1/2 !-translate-y-1/2':
+          ref={videoRef}
+          playsInline
+          style={
+            !self
+              ? {
+                  transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})`,
+                  transformOrigin: 'center center',
+                  transition: isDragging ? 'none' : 'transform 120ms ease-out',
+                }
+              : undefined
+          }
+          className={clsx('video-player absolute w-full h-full will-change-transform', {
+            'self-screen-share !w-auto !h-40 sm:!h-52 !start-1/2 !top-1/2 ltr:!-translate-x-1/2 rtl:!translate-x-1/2 !-translate-y-1/2':
               self,
             'remote-screen-share start-0 top-0': !self,
           })}
         />
+
         {self && (
-          <div className="absolute start-1/2 top-1/2 ltr:-translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 text-center w-full pt-64 pointer-events-none">
-            <span className="inline-block text-sm 3xl:text-base text-white bg-black/70 dark:bg-gray-900/80 rounded-md px-3 py-1.5">
+          <div className="absolute start-1/2 top-1/2 ltr:-translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 text-center w-full pt-52 sm:pt-64 pointer-events-none px-4">
+            <span className="inline-block text-xs sm:text-sm 3xl:text-base text-white bg-black/70 dark:bg-gray-900/80 rounded-md px-3 py-1.5">
               {t('notifications.you-are-sharing-screen')}
             </span>
           </div>
         )}
       </div>
-      {!self && userId && name && (
-        <div className="shrink-0 self-start w-max max-w-full bg-black/70 dark:bg-gray-900/80 rounded-e-md px-3 py-1.5">
-          <span className="block truncate text-xs md:text-sm font-medium text-white">
-            {t('notifications.screenshare-presenter', { name })}
-          </span>
-        </div>
-      )}
     </div>
   );
 };

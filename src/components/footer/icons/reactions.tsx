@@ -92,44 +92,29 @@ const ReactionsIcon = () => {
     <button
       type="button"
       className={clsx(
-        'raise-hand relative footer-icon cursor-pointer w-10 md:w-11 3xl:w-[52px] h-10 md:h-11 3xl:h-[52px] rounded-[15px] 3xl:rounded-[18px] border-[3px] 3xl:border-4 focus-ring',
+        'raise-hand relative footer-icon cursor-pointer flex flex-col items-center justify-center min-w-[36px] sm:min-w-[44px] md:min-w-[56px] 3xl:min-w-[64px] h-[42px] md:h-[48px] 3xl:h-[54px] px-1 sm:px-1.5 md:px-2 rounded-lg transition-colors duration-150 focus-ring hover:bg-Gray-100 dark:hover:bg-white/10 text-Gray-900 dark:text-gray-200',
         extraClasses,
-        isActiveRaisehand
-          ? 'border-[rgba(124,206,247,0.25)] dark:border-Gray-800'
-          : 'border-transparent',
+        {
+          'has-tooltip': showTooltip,
+          'bg-Blue2-50 text-primary-color dark:bg-white/15 dark:text-amber-400': isActiveRaisehand,
+        },
       )}
       onClick={toggleRaiseHand}
       aria-label={tooltipText.toString()}
     >
-      <div
-        className={clsx(
-          'footer-icon-bg h-full w-full flex items-center justify-center rounded-[12px] 3xl:rounded-[15px] border border-Gray-300 dark:border-Gray-700 shadow transition-all duration-300 hover:bg-gray-100 dark:hover:bg-Gray-700 text-Gray-950 dark:text-white',
-          {
-            'has-tooltip': showTooltip,
-            'bg-gray-100 dark:bg-Gray-700': isActiveRaisehand,
-            'bg-white dark:bg-Gray-800': !isActiveRaisehand,
-          },
-        )}
-      >
-        <span className="tooltip">{tooltipText}</span>
-        <HandsIconSVG classes={'h-[18px] 3xl:h-[22px] w-auto'} />
-      </div>
+      <span className="tooltip">{tooltipText}</span>
+      <span className="flex items-center justify-center h-5 w-5">
+        <HandsIconSVG classes={'h-[18px] 3xl:h-5 w-auto'} />
+      </span>
+      <span className="hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+        {isActiveRaisehand ? t('footer.labels.lower-hand') : t('footer.labels.raise-hand')}
+      </span>
     </button>
   );
 
   if (!canReact) {
     return raiseHandButton();
   }
-
-  const innerDivClasses = clsx(
-    'footer-icon-bg h-full w-full flex items-center justify-center rounded-[12px] 3xl:rounded-[15px] border shadow transition-all duration-300 hover:bg-gray-100 dark:hover:bg-Gray-700 text-Gray-950 dark:text-white bg-white dark:bg-Gray-800 border-Gray-300 dark:border-Gray-700',
-    {
-      'has-tooltip': showTooltip,
-      // raised-hand tint only in the mobile combined control; at md+ the
-      // standalone raise-hand button is the sole active indicator
-      'max-md:bg-gray-100 max-md:dark:bg-Gray-700': isActiveRaisehand,
-    },
-  );
 
   return (
     <>
@@ -138,30 +123,29 @@ const ReactionsIcon = () => {
           <>
             <PopoverButton
               className={clsx(
-                'w-10 md:w-11 3xl:w-[52px] h-10 md:h-11 3xl:h-[52px] rounded-[15px] 3xl:rounded-[18px] border-[3px] 3xl:border-4 cursor-pointer outline-none focus-ring',
-                open
-                  ? 'border-[rgba(124,206,247,0.25)] dark:border-Gray-800'
-                  : isActiveRaisehand
-                    ? 'border-transparent max-md:border-[rgba(124,206,247,0.25)] max-md:dark:border-Gray-800'
-                    : 'border-transparent',
+                'relative cursor-pointer flex flex-col items-center justify-center min-w-[36px] sm:min-w-[44px] md:min-w-[56px] 3xl:min-w-[64px] h-[42px] md:h-[48px] 3xl:h-[54px] px-1 sm:px-1.5 md:px-2 rounded-lg transition-colors duration-150 outline-none focus-ring hover:bg-Gray-100 dark:hover:bg-white/10 text-Gray-900 dark:text-gray-200',
+                {
+                  'has-tooltip': showTooltip,
+                  'bg-Blue2-50 text-primary-color dark:bg-white/15 dark:text-white':
+                    open || isActiveRaisehand,
+                },
               )}
               aria-label={t('footer.icons.reactions').toString()}
             >
-              <div
-                className={clsx(innerDivClasses, {
-                  'bg-gray-100 dark:bg-Gray-700': open,
-                })}
-              >
-                <span className="tooltip">{t('footer.icons.reactions')}</span>
-                <ReactionsIconSVG classes={'h-[18px] 3xl:h-[22px] w-auto'} />
-              </div>
+              <span className="tooltip">{t('footer.icons.reactions')}</span>
+              <span className="flex items-center justify-center h-5 w-5">
+                <ReactionsIconSVG classes={'h-[18px] 3xl:h-5 w-auto'} />
+              </span>
+              <span className="hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+                {t('footer.labels.reactions')}
+              </span>
             </PopoverButton>
 
             <PopoverPanel
               transition
               className="absolute bottom-full start-1/2 ltr:-translate-x-1/2 rtl:translate-x-1/2 mb-3 z-50 transition ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-200 data-[leave]:duration-150"
             >
-              <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white dark:bg-dark-primary border border-Gray-100 dark:border-Gray-700 shadow-lg">
+              <div className="flex flex-col gap-2 p-2 rounded-xl bg-white dark:bg-dark-secondary2 border border-Gray-200 dark:border-white/10 shadow-lg">
                 {canReact && (
                   <div className="flex items-center gap-1">
                     {REACTION_EMOJIS.map((emoji) => (
@@ -169,7 +153,7 @@ const ReactionsIcon = () => {
                         key={emoji}
                         type="button"
                         aria-label={emoji}
-                        className="w-9 h-9 3xl:w-10 3xl:h-10 flex items-center justify-center text-xl 3xl:text-2xl rounded-full hover:bg-Gray-50 dark:hover:bg-dark-secondary2 transition-transform duration-150 hover:scale-125 cursor-pointer focus-ring"
+                        className="w-9 h-9 3xl:w-10 3xl:h-10 flex items-center justify-center text-xl 3xl:text-2xl rounded-full hover:bg-Gray-50 dark:hover:bg-white/10 transition-transform duration-150 hover:scale-125 cursor-pointer focus-ring"
                         onClick={() => sendReaction(emoji)}
                       >
                         {emoji}
@@ -183,10 +167,10 @@ const ReactionsIcon = () => {
                     type="button"
                     onClick={toggleRaiseHand}
                     className={clsx(
-                      'w-full flex items-center justify-center gap-2 h-9 3xl:h-10 px-3 rounded-xl border text-sm font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 focus-ring md:hidden',
+                      'w-full flex items-center justify-center gap-2 h-9 3xl:h-10 px-3 rounded-lg border text-sm font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 focus-ring md:hidden',
                       isActiveRaisehand
-                        ? 'bg-Blue2-50 dark:bg-dark-secondary2 border-Blue2-500 text-Blue2-700 dark:text-dark-text'
-                        : 'bg-white dark:bg-dark-primary border-Gray-200 dark:border-dark-secondary2 text-Gray-950 dark:text-dark-text hover:bg-Gray-50 dark:hover:bg-dark-secondary2',
+                        ? 'bg-Blue2-50 dark:bg-white/15 border-Blue2-500 text-Blue2-700 dark:text-white'
+                        : 'bg-white dark:bg-dark-primary border-Gray-200 dark:border-white/10 text-Gray-950 dark:text-dark-text hover:bg-Gray-50 dark:hover:bg-white/10',
                     )}
                   >
                     <span aria-hidden>✋</span>
@@ -201,7 +185,7 @@ const ReactionsIcon = () => {
         )}
       </Popover>
 
-      {allowRaiseHand && raiseHandButton('hidden md:block')}
+      {allowRaiseHand && raiseHandButton('hidden md:flex')}
     </>
   );
 };

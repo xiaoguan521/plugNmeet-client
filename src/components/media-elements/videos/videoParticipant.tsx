@@ -93,7 +93,7 @@ const VideoParticipant = ({
 
   return (
     <div
-      className={`video-camera-item relative group rounded-2xl overflow-hidden ${
+      className={`video-camera-item relative group rounded-xl overflow-hidden ${
         isSpeaking ? 'speaking' : ''
       } ${
         participantType.isAdmin ? 'admin' : 'participants'

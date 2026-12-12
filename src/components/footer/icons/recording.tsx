@@ -232,20 +232,11 @@ const RecordingIcon = () => {
   }
 
   const buttonClasses = clsx(
-    'recorder-icon relative footer-icon cursor-pointer w-10 md:w-11 3xl:w-[52px] h-10 md:h-11 3xl:h-[52px] rounded-[15px] 3xl:rounded-[18px] border-[3px] 3xl:border-4',
-    {
-      'focus-ring': true,
-      'record border-Red-400/20 dark:border-Gray-800': isRecording,
-      'border-transparent': !isRecording,
-    },
-  );
-
-  const innerDivClasses = clsx(
-    'footer-icon-bg h-full w-full flex items-center justify-center rounded-[12px] 3xl:rounded-[15px] border border-Gray-300 dark:border-Gray-700 shadow transition-all duration-300 hover:bg-gray-100 dark:hover:bg-Gray-700 text-Gray-950 dark:text-white',
+    'recorder-icon relative footer-icon cursor-pointer flex flex-col items-center justify-center min-w-[36px] sm:min-w-[44px] md:min-w-[56px] 3xl:min-w-[64px] h-[42px] md:h-[48px] 3xl:h-[54px] px-1 sm:px-1.5 md:px-2 rounded-lg transition-colors duration-150 focus-ring hover:bg-Gray-100 dark:hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed',
     {
       'has-tooltip': showTooltip,
-      'bg-gray-100 dark:bg-Gray-700': isRecording,
-      'bg-white dark:bg-Gray-800': !isRecording,
+      'record bg-Red-400/15 text-Red-400': isRecording,
+      'text-Gray-900 dark:text-gray-200': !isRecording,
     },
   );
 
@@ -253,23 +244,29 @@ const RecordingIcon = () => {
     ? t('footer.icons.stop-recording')
     : t('footer.icons.start-recording');
 
+  const label = isRecording ? t('footer.labels.recording') : t('footer.labels.record');
+
   return (
     <>
       {openModal && <RecordingModal showModal={openModal} onCloseModal={onCloseModal} />}
       <button
+        type="button"
         className={buttonClasses}
         onClick={() => onClickRecordingBtn()}
         disabled={disable}
         aria-label={tooltipText.toString()}
       >
-        <div className={innerDivClasses}>
-          <span className="tooltip">{tooltipText}</span>
+        <span className="tooltip">{tooltipText}</span>
+        <span className="relative flex items-center justify-center h-5 w-5">
           <i
-            className={clsx("pnm-rec text-[11px] lg:text-[12px] font-['Nunito Sans'] font-bold", {
-              'text-Red-600 dark:text-Red-400': isRecording,
+            className={clsx("pnm-rec text-[12px] font-['Nunito Sans'] font-bold", {
+              'text-Red-400': isRecording,
             })}
           />
-        </div>
+        </span>
+        <span className="hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+          {label}
+        </span>
       </button>
     </>
   );

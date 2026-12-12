@@ -96,19 +96,15 @@ const EndMeetingButton = () => {
   }
 
   const buttonClasses = clsx(
-    'relative footer-icon cursor-pointer w-10 md:w-11 3xl:w-[52px] h-10 md:h-11 3xl:h-[52px] rounded-[15px] 3xl:rounded-[18px]',
+    'relative footer-icon cursor-pointer h-9 md:h-9 3xl:h-10 px-2.5 md:px-4 rounded-lg bg-[#F54A45] hover:bg-[#D9363E] text-white text-xs md:text-[13px] 3xl:text-sm font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 whitespace-nowrap',
     {
       'focus-ring': true,
-    },
-  );
-  const innerDivClasses = clsx(
-    'h-full w-full flex items-center justify-center rounded-[12px] 3xl:rounded-[15px] text-sm 3xl:text-base font-medium 3xl:font-semibold text-white bg-Red-400 border border-Red-600 transition-all duration-300 hover:bg-Red-600 shadow-button-shadow',
-    {
       'has-tooltip': showTooltip,
     },
   );
 
   const tooltipText = isAdmin ? t('header.menus.end') : t('header.menus.logout');
+  const buttonLabel = isAdmin ? t('footer.labels.end-meeting') : t('footer.labels.leave-meeting');
 
   const renderAdminButtons = () => (
     <div className="flex items-center justify-end gap-2">
@@ -116,11 +112,10 @@ const EndMeetingButton = () => {
         type="button"
         disabled={isBusy}
         className={clsx(
-          'h-10 px-5 flex items-center justify-center rounded-[15px] text-sm 3xl:text-base font-medium 3xl:font-semibold shadow-button-shadow cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300',
+          'h-10 px-5 flex items-center justify-center rounded-lg text-sm 3xl:text-base font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150',
           {
-            'text-white bg-Red-400 border border-Red-600 hover:bg-Red-600':
-              selectedAction === 'end',
-            'primary-button bg-Blue hover:bg-white border border-[#0088CC] text-white hover:text-Gray-950':
+            'text-white bg-Red-400 hover:bg-Red-600': selectedAction === 'end',
+            'primary-button bg-primary-color hover:bg-Blue2-600 text-white':
               selectedAction === 'leave',
           },
         )}
@@ -131,7 +126,7 @@ const EndMeetingButton = () => {
       <button
         type="button"
         disabled={isBusy}
-        className="h-10 px-5 w-32 flex items-center justify-center text-sm 3xl:text-base font-semibold bg-Gray-50 hover:bg-Gray-100 dark:bg-dark-secondary border border-Gray-300 dark:border-Gray-800 rounded-[15px] text-Gray-800 dark:text-white transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        className="h-10 px-5 w-28 flex items-center justify-center text-sm 3xl:text-base font-medium bg-Gray-50 hover:bg-Gray-100 dark:bg-dark-secondary2 dark:hover:bg-white/10 border border-Gray-300 dark:border-white/10 rounded-lg text-Gray-800 dark:text-white transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         onClick={() => setIsOpen(false)}
       >
         {t('cancel')}
@@ -164,10 +159,11 @@ const EndMeetingButton = () => {
         onClick={open}
         aria-label={tooltipText.toString()}
       >
-        <div className={innerDivClasses}>
-          <span className="tooltip tooltip-right end-0">{tooltipText}</span>
+        <span className="tooltip tooltip-right end-0">{tooltipText}</span>
+        <span className="md:hidden flex items-center justify-center">
           <EndMeetingIconSVG />
-        </div>
+        </span>
+        <span className="hidden md:inline">{buttonLabel}</span>
       </button>
 
       {isAdmin ? (

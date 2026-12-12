@@ -15,19 +15,8 @@ const useThemeSettings = () => {
       return;
     }
 
-    const changeTheme = (event) => {
-      dispatch(updateTheme(event.matches ? 'dark' : 'light'));
-    };
-    // change according to system
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      dispatch(updateTheme('dark'));
-    }
-
-    // keep watching
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', changeTheme);
-    return () => {
-      window.matchMedia('(prefers-color-scheme: dark)').removeEventListener('change', changeTheme);
-    };
+    // Default to dark theme (Tencent Meeting style); users can still toggle manually in header.
+    dispatch(updateTheme('dark'));
   }, [dispatch]);
 
   useEffect(() => {

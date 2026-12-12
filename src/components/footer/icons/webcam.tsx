@@ -268,39 +268,32 @@ const WebcamIcon = () => {
     return null;
   }
 
+  const isCamOff = !isActiveWebcam || isMuted;
+  const camLabel = isCamOff ? t('footer.labels.cam-start') : t('footer.labels.cam-stop');
+
   const wrapperClasses = clsx(
-    'relative footer-icon cursor-pointer min-w-10 md:min-w-11 3xl:min-w-[52px] h-10 md:h-11 3xl:h-[52px] rounded-[15px] 3xl:rounded-[20px] border-[3px] 3xl:border-4',
+    'relative footer-icon flex items-center h-[42px] md:h-[48px] 3xl:h-[54px] rounded-lg transition-colors duration-150 hover:bg-Gray-100 dark:hover:bg-white/10',
     {
-      'border-Red-100! dark:!border-Red-600 cursor-not-allowed': isWebcamLocked,
-      'border-Red-100!':
-        !isWebcamLocked &&
-        ((isActiveWebcam && isMuted && !outgoingCameraPaused) ||
-          (!isActiveWebcam && selectedVideoDevice !== '')),
-      'border-amber-400': !isWebcamLocked && isActiveWebcam && isMuted && outgoingCameraPaused,
-      'border-[rgba(124,206,247,0.25)]': !isWebcamLocked && isActiveWebcam && !isMuted,
-      'border-transparent': !isWebcamLocked && !isActiveWebcam && selectedVideoDevice === '',
+      'cursor-not-allowed opacity-70': isWebcamLocked,
     },
   );
 
   const camWrapClasses = clsx(
-    'footer-icon-bg cam-wrap relative cursor-pointer shadow-IconBox border border-Gray-300 dark:border-Gray-700 rounded-[12px] 3xl:rounded-2xl h-full w-full flex items-center justify-center transition-all duration-300 hover:bg-gray-100 dark:hover:bg-Gray-700 text-Gray-950 dark:text-white bg-white dark:bg-Gray-800',
+    'cam-wrap relative h-full flex items-center justify-center rounded-lg text-Gray-900 dark:text-gray-200',
     {
-      'border-Red-200! dark:!border-Red-400 text-Red-400': isWebcamLocked,
-      'border-Red-200!':
-        !isWebcamLocked &&
-        ((isActiveWebcam && isMuted && !outgoingCameraPaused) ||
-          (!isActiveWebcam && selectedVideoDevice !== '')),
-      'border-amber-300 text-amber-400':
-        !isWebcamLocked && isActiveWebcam && isMuted && outgoingCameraPaused,
+      'text-Red-400! dark:text-Red-400!':
+        isWebcamLocked || (isActiveWebcam && isMuted && !outgoingCameraPaused),
+      'text-amber-400!': !isWebcamLocked && isActiveWebcam && isMuted && outgoingCameraPaused,
     },
   );
 
   const iconDivClasses = clsx(
-    'w-[32px] md:w-[36px] 3xl:w-[42px] h-full relative flex items-center justify-center cursor-pointer',
+    'min-w-[36px] sm:min-w-[44px] md:min-w-[54px] 3xl:min-w-[62px] h-full px-1 sm:px-1.5 relative flex flex-col items-center justify-center cursor-pointer rounded-lg',
     {
       'focus-ring': true,
       'has-tooltip': showTooltip,
-      'cursor-not-allowed opacity-50': hybrid && !nativeAvailable && !isWebcamLocked,
+      'cursor-not-allowed opacity-50':
+        (hybrid && !nativeAvailable && !isWebcamLocked) || isWebcamLocked,
     },
   );
 
@@ -315,7 +308,12 @@ const WebcamIcon = () => {
             aria-label={getTooltipText()}
           >
             <span className="tooltip">{getTooltipText()}</span>
-            {renderIcon()}
+            <span className="relative flex items-center justify-center h-5 w-5">
+              {renderIcon()}
+            </span>
+            <span className="hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+              {camLabel}
+            </span>
           </button>
           {isActiveWebcam && (
             <WebcamMenu

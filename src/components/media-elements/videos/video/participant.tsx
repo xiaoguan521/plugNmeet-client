@@ -13,8 +13,10 @@ const Participant = ({ userId, name, isLocal }: IParticipantProps) => {
   const { t } = useTranslation();
 
   return (
-    <div className="name w-full absolute capitalize bottom-4 start-0 px-4 text-sm font-medium text-white z-10 flex items-center gap-2 justify-between">
-      {name} {isLocal && t('left-panel.me')}
+    <div className="name absolute bottom-2.5 start-2.5 max-w-[calc(100%-20px)] px-2.5 py-1 rounded-md bg-black/55 backdrop-blur-xs text-xs font-medium text-white z-10 flex items-center gap-1.5">
+      <span className="truncate">
+        {name} {isLocal && t('left-panel.me')}
+      </span>
       <RaisedHand userId={userId} />
     </div>
   );

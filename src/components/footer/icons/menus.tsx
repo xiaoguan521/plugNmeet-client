@@ -53,26 +53,28 @@ const MenusIcon = ({ isAdmin }: MenusIconProps) => {
         <Menu>
           {({ open }) => (
             <div>
-              <MenuButton aria-label={t('footer.icons.menu').toString()} className="focus-ring">
-                <div
-                  className={`footer-menu relative footer-icon cursor-pointer w-10 md:w-11 3xl:w-[52px] h-10 md:h-11 3xl:h-[52px] rounded-[15px] 3xl:rounded-[18px] border-[3px] 3xl:border-4 ${open ? 'border-[rgba(124,206,247,0.25)] dark:border-Gray-800' : 'border-transparent'}`}
-                >
-                  <div
-                    className={`footer-icon-bg relative footer-icon flex items-center justify-center cursor-pointer w-full h-full rounded-[12px] 3xl:rounded-[15px] border border-Gray-300 dark:border-Gray-700 shadow-sm transition-all duration-300 hover:bg-gray-100 text-Gray-950 dark:text-white ${open ? 'bg-gray-100 dark:bg-Gray-700' : 'bg-white dark:bg-Gray-800'}`}
-                  >
-                    <FooterMenuIconSVG />
-                  </div>
-                </div>
+              <MenuButton
+                aria-label={t('footer.icons.menu').toString()}
+                className={`footer-menu relative footer-icon cursor-pointer flex flex-col items-center justify-center min-w-[36px] sm:min-w-[44px] md:min-w-[56px] 3xl:min-w-[64px] h-[42px] md:h-[48px] 3xl:h-[54px] px-1 sm:px-1.5 md:px-2 rounded-lg transition-colors duration-150 focus-ring hover:bg-Gray-100 dark:hover:bg-white/10 text-Gray-900 dark:text-gray-200 ${open ? 'bg-Blue2-50 text-primary-color dark:bg-white/15 dark:text-white' : ''}`}
+              >
+                <span className="flex items-center justify-center h-5 w-5">
+                  <FooterMenuIconSVG />
+                </span>
+                <span className="hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+                  {t('footer.labels.more')}
+                </span>
               </MenuButton>
               <MenuItems
                 unmount={false}
                 anchor="top end"
                 transition
-                className="z-9999 w-[300px] shadow-dropdown-menu rounded-[15px] border border-Gray-100 dark:border-Gray-700 bg-white dark:bg-dark-primary p-2 focus:outline-hidden focus-ring [--anchor-gap:8px] transition ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-200 data-[leave]:duration-150"
+                className="z-9999 w-[280px] shadow-dropdown-menu rounded-xl border border-Gray-200 dark:border-white/10 bg-white dark:bg-dark-secondary2 p-2 focus:outline-hidden focus-ring [--anchor-gap:10px] transition ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-200 data-[leave]:duration-150"
                 id="footer-menu"
               >
                 {isAdmin && <AdminMenus />}
-                <div className="divider block md:hidden h-1 w-[110%] bg-Gray-50 dark:bg-Gray-700 -ms-3 my-0.5 last-one"></div>
+                {isAdmin && (
+                  <div className="divider h-px w-full bg-Gray-100 dark:bg-white/10 my-1.5 last-one"></div>
+                )}
                 <IconsInMenu />
               </MenuItems>
             </div>

@@ -25,11 +25,11 @@ export const MAIN_AREA_DIMENSIONS = {
  * components interpolate these instead of hardcoding.
  */
 export const APP_LAYOUT_CLASSES = {
-  headerHeight: 'min-h-[54px] 3xl:min-h-[68px]',
-  footerHeight: 'h-[54px] 3xl:h-[76px]',
+  headerHeight: 'min-h-[44px] 3xl:min-h-[52px]',
+  footerHeight: 'min-h-[56px] md:h-[64px] 3xl:h-[72px]',
   notificationsPanel:
-    'w-[300px] 3xl:w-[340px] h-[calc(100%-110px)] 3xl:h-[calc(100%-144px)] top-[54px] 3xl:top-[68px]',
-  notificationsScroll: 'h-[calc(100vh-148px)] 3xl:h-[calc(100vh-184px)]',
+    'w-[300px] 3xl:w-[340px] h-[calc(100%-100px)] md:h-[calc(100%-108px)] 3xl:h-[calc(100%-124px)] top-[44px] 3xl:top-[52px]',
+  notificationsScroll: 'h-[calc(100vh-140px)] md:h-[calc(100vh-148px)] 3xl:h-[calc(100vh-172px)]',
   sidePanel: {
     width: 'md:w-[var(--side-panel-width,300px)] 3xl:w-[var(--side-panel-width,340px)]',
     mobileHeight: 'h-[300px]',

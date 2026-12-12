@@ -97,7 +97,7 @@ const ChatComponent = () => {
 
   return (
     <div
-      className="side-panel-bg-color z-10 w-full bg-Gray-25 dark:bg-dark-primary border-l border-Gray-200 dark:border-Gray-800 h-full flex flex-col"
+      className="side-panel-bg-color z-10 w-full bg-Gray-25 dark:bg-dark-primary border-s border-Gray-200 dark:border-white/10 h-full flex flex-col"
       onDrop={handleOnDrop}
       onDragOver={(e) => e.preventDefault()}
     >

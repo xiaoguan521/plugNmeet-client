@@ -80,7 +80,7 @@ const initialState: IRoomSettings = {
   roomAudioVolume: 1,
   roomScreenShareAudioVolume: 1,
   roomVideoQuality: VideoQuality.HIGH,
-  theme: 'light',
+  theme: 'dark',
   videoObjectFit: VideoObjectFit.CONTAIN,
 
   selectedTabLeftPanel: 0,

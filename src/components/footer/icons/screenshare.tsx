@@ -31,23 +31,15 @@ const ScreenshareIcon = () => {
     }
   };
 
-  const wrapperClasses = clsx(
-    'share-screen hidden md:block relative footer-icon cursor-pointer w-11 3xl:w-[52px] h-11 3xl:h-[52px] rounded-[15px] 3xl:rounded-[18px] border-[3px] 3xl:border-4',
-    {
-      'focus-ring': true,
-      'border-[rgba(124,206,247,0.25)] dark:border-Gray-800': isActiveShare,
-      'border-transparent': !isActiveShare,
-      '!border-Red-100 dark:!border-Red-600 cursor-not-allowed': isLocked,
-    },
-  );
+  const label = isActiveShare ? t('footer.labels.stop-share') : t('footer.labels.share-screen');
 
-  const innerDivClasses = clsx(
-    'footer-icon-bg h-full relative w-full flex items-center justify-center rounded-[12px] 3xl:rounded-[15px] border border-Gray-300 dark:border-Gray-700 shadow transition-all duration-300 hover:bg-gray-100 dark:hover:bg-Gray-700 text-Gray-950 dark:text-white',
+  const wrapperClasses = clsx(
+    'share-screen hidden md:flex flex-col items-center justify-center relative footer-icon cursor-pointer min-w-[56px] 3xl:min-w-[64px] h-[48px] 3xl:h-[54px] px-2 rounded-lg transition-colors duration-150 focus-ring hover:bg-Gray-100 dark:hover:bg-white/10',
     {
       'has-tooltip': showTooltip,
-      'bg-gray-100 dark:bg-Gray-700': isActiveShare,
-      'bg-white dark:bg-Gray-800': !isActiveShare,
-      '!border-Red-200 dark:!border-Red-400 text-Red-400': isLocked,
+      'bg-Green-100/20 dark:bg-[#28C76F]/15 text-[#28C76F]': isActiveShare && !isLocked,
+      'text-[#28C76F]': !isActiveShare && !isLocked,
+      'text-Red-400 cursor-not-allowed opacity-70': isLocked,
       'cursor-not-allowed opacity-50': hybrid && !nativeAvailable && !isLocked,
     },
   );
@@ -67,15 +59,18 @@ const ScreenshareIcon = () => {
       onClick={toggleScreenShare}
       aria-label={text()?.toString()}
     >
-      <div className={innerDivClasses}>
-        <span className="tooltip">{text()}</span>
-        <ShareScreenIconSVG classes="w-auto h-4 3xl:h-5" />
-        {!isActiveShare && (
-          <span className="add absolute -top-2 -end-2 z-10">
-            {isLocked ? <i className="pnm-lock primaryColor" /> : null}
+      <span className="tooltip">{text()}</span>
+      <span className="relative flex items-center justify-center h-5 w-5">
+        <ShareScreenIconSVG classes="w-auto h-[18px] 3xl:h-5" />
+        {!isActiveShare && isLocked && (
+          <span className="add absolute -top-1 -end-1.5 z-10 scale-90">
+            <i className="pnm-lock primaryColor" />
           </span>
         )}
-      </div>
+      </span>
+      <span className="text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap text-Gray-900 dark:text-gray-200">
+        {label}
+      </span>
     </button>
   );
 };

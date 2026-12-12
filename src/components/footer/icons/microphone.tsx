@@ -309,30 +309,33 @@ const MicrophoneIcon = () => {
     //eslint-disable-next-line
   }, []);
 
+  const micLabel = useMemo(() => {
+    if (!isActiveMicrophone) {
+      return t('footer.labels.mic-start');
+    }
+    return isMicMuted ? t('footer.labels.mic-unmute') : t('footer.labels.mic-mute');
+  }, [isActiveMicrophone, isMicMuted, t]);
+
   const wrapperClasses = clsx(
-    'relative footer-icon cursor-pointer min-w-10 md:min-w-11 3xl:min-w-[52px] h-10 md:h-11 3xl:h-[52px] rounded-[15px] 3xl:rounded-[20px] border-[3px] 3xl:border-4',
+    'relative footer-icon flex items-center h-[42px] md:h-[48px] 3xl:h-[54px] rounded-lg transition-colors duration-150 hover:bg-Gray-100 dark:hover:bg-white/10',
     {
-      'border-Red-100!': isMicMuted && isActiveMicrophone,
-      'border-[rgba(124,206,247,0.25)]': isActiveMicrophone,
-      'border-transparent': !isActiveMicrophone,
-      'border-Red-100! dark:!border-Red-600 cursor-not-allowed': isLocked,
+      'cursor-not-allowed opacity-70': isLocked,
     },
   );
 
   const micWrapClasses = clsx(
-    'footer-icon-bg microphone-wrap relative cursor-pointer shadow-IconBox border border-Gray-300 dark:border-Gray-700 rounded-[12px] 3xl:rounded-2xl h-full w-full flex items-center justify-center transition-all duration-300 hover:bg-gray-100 dark:hover:bg-Gray-700 text-Gray-950 dark:text-white bg-white dark:bg-Gray-800',
+    'microphone-wrap relative h-full flex items-center justify-center rounded-lg text-Gray-900 dark:text-gray-200',
     {
-      'border-Red-200!': isMicMuted && isActiveMicrophone,
-      'border-Red-200! dark:!border-Red-400 text-Red-400': isLocked,
+      'text-Red-400! dark:text-Red-400!': isLocked || (isMicMuted && isActiveMicrophone),
     },
   );
 
   const iconDivClasses = clsx(
-    'w-[32px] md:w-[36px] 3xl:w-[42px] h-full relative flex items-center justify-center cursor-pointer',
+    'min-w-[36px] sm:min-w-[44px] md:min-w-[54px] 3xl:min-w-[62px] h-full px-1 sm:px-1.5 relative flex flex-col items-center justify-center cursor-pointer rounded-lg',
     {
       'focus-ring': true,
       'has-tooltip': showTooltip,
-      'cursor-not-allowed opacity-50': hybrid && !nativeAvailable && !isLocked,
+      'cursor-not-allowed opacity-50': (hybrid && !nativeAvailable && !isLocked) || isLocked,
     },
   );
 
@@ -340,7 +343,7 @@ const MicrophoneIcon = () => {
     <>
       <div className={wrapperClasses}>
         {showMutedTooltip && (
-          <div className="micro-muted-tooltip tooltip-left absolute -start-3 rtl:microphone-rtl-left bottom-[48px] 3xl:bottom-[55px]">
+          <div className="micro-muted-tooltip tooltip-left absolute -start-3 rtl:microphone-rtl-left bottom-[56px] 3xl:bottom-[64px]">
             <div className="inner w-max bg-Gray-50 dark:bg-dark-secondary2 rounded-lg shadow-lg px-4 pe-6 py-4 flex items-center gap-2 relative">
               <MicrophoneOff classes={'h-4 3xl:h-5 w-auto text-Red-600'} />
               <p className="text-sm text-gray-900 dark:text-white">
@@ -365,16 +368,25 @@ const MicrophoneIcon = () => {
             <span className="tooltip tooltip-left -start-3 rtl:microphone-rtl-left">
               {getTooltipText()}
             </span>
-            {!isActiveMicrophone ? (
-              <>
-                <Microphone classes={'h-4 3xl:h-5 w-auto'} />
-                <span className="add absolute -top-1.5 md:-top-2 -end-1.5 md:-end-2 z-10">
-                  {isLocked ? <i className="pnm-lock primaryColor" /> : <PlusIcon />}
-                </span>
-              </>
-            ) : null}
-            {!isMicMuted && isActiveMicrophone && <Microphone classes={'h-4 3xl:h-5 w-auto'} />}
-            {isMicMuted && isActiveMicrophone && <MicrophoneOff classes={'h-4 3xl:h-5 w-auto'} />}
+            <span className="relative flex items-center justify-center h-5 w-5">
+              {!isActiveMicrophone ? (
+                <>
+                  <Microphone classes={'h-[18px] 3xl:h-5 w-auto'} />
+                  <span className="add absolute -top-1 -end-1.5 z-10 scale-90">
+                    {isLocked ? <i className="pnm-lock primaryColor" /> : <PlusIcon />}
+                  </span>
+                </>
+              ) : null}
+              {!isMicMuted && isActiveMicrophone && (
+                <Microphone classes={'h-[18px] 3xl:h-5 w-auto'} />
+              )}
+              {isMicMuted && isActiveMicrophone && (
+                <MicrophoneOff classes={'h-[18px] 3xl:h-5 w-auto'} />
+              )}
+            </span>
+            <span className="hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+              {micLabel}
+            </span>
           </button>
           {isActiveMicrophone && (
             <MicMenu

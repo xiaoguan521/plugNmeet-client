@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { store, useAppDispatch, useAppSelector } from '../../../../store';
@@ -16,6 +16,9 @@ import { BreakoutRoomIconSVG } from '../../../../assets/Icons/BreakoutRoomIconSV
 import { SpeechIconSVG } from '../../../../assets/Icons/SpeechIconSVG';
 import { AiIconSVG } from '../../../../assets/Icons/AiIconSVG';
 import { ShareScreenIconSVG } from '../../../../assets/Icons/ShareScreenIconSVG';
+import { UserPlusIconSVG } from '../../../../assets/Icons/UserPlusIconSVG';
+import { canInviteParticipants } from '../../../participants/inviteService';
+import InviteParticipantModal from '../../../participants/inviteParticipantModal';
 import useScreenshare from '../hooks/useScreenshare';
 import MenuItemHelper from './menuItemHelper';
 
@@ -31,9 +34,14 @@ const IconsInMenu = () => {
     toggleScreenShare,
   } = useScreenshare();
 
-  const { roomFeatures } = useMemo(() => {
+  const [showInviteModal, setShowInviteModal] = useState(false);
+
+  const { roomFeatures, canInvite } = useMemo(() => {
+    const session = store.getState().session;
+    const isAdmin = !!session.currentUser?.metadata?.isAdmin;
     return {
-      roomFeatures: store.getState().session.currentRoom?.metadata?.roomFeatures,
+      roomFeatures: session.currentRoom?.metadata?.roomFeatures,
+      canInvite: canInviteParticipants(isAdmin),
     };
   }, []);
 
@@ -101,6 +109,14 @@ const IconsInMenu = () => {
 
   return (
     <>
+      {canInvite && (
+        <MenuItemHelper
+          onClick={() => setShowInviteModal(true)}
+          icon={<UserPlusIconSVG classes="w-auto h-4" />}
+          text={t('left-panel.invite.open')}
+          customClass="sm:hidden"
+        />
+      )}
       {roomFeatures?.whiteboardFeatures?.isAllow && (
         <MenuItemHelper
           onClick={toggleWhiteboard}
@@ -111,7 +127,6 @@ const IconsInMenu = () => {
               : t('footer.icons.show-whiteboard')
           }
           isActive={isActiveWhiteboard}
-          customClass="md:hidden"
         />
       )}
       {isScreenShareAllowed && !(isMobileOrTablet && !hybrid) && (
@@ -139,7 +154,6 @@ const IconsInMenu = () => {
               : t('footer.icons.show-shared-notepad')
           }
           isActive={isActiveSharedNotePad}
-          customClass="md:hidden"
         />
       )}
       {isActivePoll && (
@@ -152,7 +166,6 @@ const IconsInMenu = () => {
               : t('footer.icons.show-polls-panel')
           }
           isActive={isActivePollsPanel}
-          customClass="md:hidden"
         />
       )}
       {isBreakoutRoomsPanelVisible && (
@@ -165,7 +178,6 @@ const IconsInMenu = () => {
               : t('footer.icons.show-breakout-rooms-panel')
           }
           isActive={isActiveBreakoutRoomsPanel}
-          customClass="md:hidden"
         />
       )}
       {isEnabledTranscription && (
@@ -178,7 +190,6 @@ const IconsInMenu = () => {
               : t('footer.icons.show-translation-settings')
           }
           isActive={isActiveDisplaySpeechSettingOptionsModal}
-          customClass="md:hidden"
         />
       )}
       {isEnabledAiTextChat && (
@@ -191,8 +202,10 @@ const IconsInMenu = () => {
               : t('footer.icons.show-ai-chat-panel')
           }
           isActive={isActiveAiTextChat}
-          customClass="md:hidden"
         />
+      )}
+      {canInvite && showInviteModal && (
+        <InviteParticipantModal onClose={() => setShowInviteModal(false)} />
       )}
     </>
   );
