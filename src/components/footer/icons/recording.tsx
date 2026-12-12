@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import { RecorderBotOptions } from 'plugnmeet-protocol-js';
+import { CloudRecordingVariants, RecorderBotOptions } from 'plugnmeet-protocol-js';
 
 import { store, useAppDispatch, useAppSelector } from '../../../store';
 import { IRoomMetadata } from '../../../store/slices/interfaces/session';
@@ -129,7 +129,17 @@ const RecordingIcon = () => {
 
   const onClickRecordingBtn = async () => {
     if (!isRecording) {
-      setOpenModal(true);
+      if (roomMetadata.roomFeatures?.recordingFeatures?.isAllowCloud) {
+        await startRecording(
+          {
+            type: RecordingType.RECORDING_TYPE_CLOUD,
+            variant: CloudRecordingVariants.FULL_SCREEN_CLOUD_RECORDING,
+          },
+          roomMetadata.roomFeatures?.recordingFeatures?.recorderBotOptions,
+        );
+      } else {
+        setOpenModal(true);
+      }
     } else {
       setOpenModal(false);
       setDisable(true);
