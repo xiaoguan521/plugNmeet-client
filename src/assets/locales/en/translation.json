@@ -271,7 +271,7 @@
     "invite": {
       "open": "Invite Participants",
       "title": "Invite Participants",
-      "search-placeholder": "Search by name, ID or department",
+      "search-placeholder": "Search by name",
       "loading": "Loading users...",
       "empty": "No users found",
       "already-in-room": "In meeting",

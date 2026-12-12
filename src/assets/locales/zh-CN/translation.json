@@ -269,7 +269,7 @@
     "invite": {
       "open": "邀请参会者",
       "title": "邀请参会者",
-      "search-placeholder": "搜索姓名、工号或部门",
+      "search-placeholder": "搜索姓名",
       "loading": "正在加载人员列表...",
       "empty": "未找到可邀请的人员",
       "already-in-room": "已在会中",
