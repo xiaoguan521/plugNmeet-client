@@ -43,7 +43,7 @@ const Header = () => {
     const lower = trimmed.toLowerCase();
     const resolvedTitle =
       !trimmed || lower === 'demo room' || lower === 'plugnmeet'
-        ? t('header.default-room-title')
+        ? t('header.default-room-title', { defaultValue: '视频会议' })
         : trimmed;
     setTitle(resolvedTitle);
     document.title = resolvedTitle;

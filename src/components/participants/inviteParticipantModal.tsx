@@ -169,7 +169,7 @@ const InviteParticipantModal = ({ onClose }: IInviteParticipantModalProps) => {
       const lowerTitle = rawTitle.toLowerCase();
       const roomTitle =
         !rawTitle || lowerTitle === 'demo room' || lowerTitle === 'plugnmeet'
-          ? t('header.default-room-title')
+          ? t('header.default-room-title', { defaultValue: '视频会议' })
           : rawTitle;
       const shareUrl = shareInfo?.share_url || '';
 

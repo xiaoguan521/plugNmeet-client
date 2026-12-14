@@ -6,7 +6,9 @@ import { getConfigValue } from './utils';
 import languages from './languages';
 
 declare const IS_PRODUCTION: boolean;
+declare const BUILD_TIME: number | undefined;
 const assetPath = getConfigValue('staticAssetsPath', '/assets', 'STATIC_ASSETS_PATH');
+const localeVersion = typeof BUILD_TIME !== 'undefined' ? `?v=${BUILD_TIME}` : '';
 
 i18n
   .use(LanguageDetector)
@@ -24,7 +26,7 @@ i18n
       escapeValue: false, // not needed for react as it escapes by default
     },
     backend: {
-      loadPath: assetPath + '/locales/{{lng}}/{{ns}}.json',
+      loadPath: assetPath + '/locales/{{lng}}/{{ns}}.json' + localeVersion,
     },
   });
 

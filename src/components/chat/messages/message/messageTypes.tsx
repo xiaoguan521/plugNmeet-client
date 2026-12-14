@@ -53,7 +53,9 @@ const isDefaultEnglishWelcomeMessage = (message: string) =>
 export const WelcomeMessage = memo(({ message }: { message: string }) => {
   const { t } = useTranslation();
   const displayMessage = isDefaultEnglishWelcomeMessage(message)
-    ? t('right-panel.default-welcome-message')
+    ? t('right-panel.default-welcome-message', {
+        defaultValue: '欢迎进入视频会议！<br />点击左下角语音图标即可开启麦克风发言。',
+      })
     : message;
 
   return (
