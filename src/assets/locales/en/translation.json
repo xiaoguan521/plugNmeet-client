@@ -131,6 +131,7 @@
   },
   "header": {
     "aria-label": "Meeting header",
+    "default-room-title": "Video Meeting",
     "hide-header": "Hide header",
     "show-header": "Show header",
     "room-audio-volume": "Meeting Audio",
@@ -324,6 +325,7 @@
     },
     "public-chat": "Public Chat",
     "private-chat": "Private Chat",
+    "chat-to": "To: ",
     "select-chat-conversation-title": "Select a conversation",
     "menus": {
       "items": {
@@ -403,7 +405,8 @@
     "public-chat-pip": "Show public chat in Picture-in-Picture",
     "no-chat-messages": "No messages yet",
     "load-earlier-messages": "Load earlier messages",
-    "system-name": "System"
+    "system-name": "System",
+    "default-welcome-message": "Welcome to the video meeting!<br />Click the audio icon at the bottom left to join audio."
   },
   "footer": {
     "aria-label": "Meeting controls",

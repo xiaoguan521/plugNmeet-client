@@ -191,7 +191,8 @@ const ChatTabs = ({ isRecorder }: ChatTabsProps) => {
         <div className="relative z-10 chat-tabs">
           <ListboxButton className="flex items-center justify-between border-y border-Gray-200 dark:border-Gray-800 h-8 3xl:h-10 w-full outline-hidden focus-ring px-3 3xl:px-5 text-xs 3xl:text-sm text-Gray-700 dark:text-dark-text cursor-pointer">
             <p className="block truncate">
-              To: <span className="font-medium text-Gray-950 dark:text-white">{selectedTitle}</span>
+              {t('left-panel.chat-to')}
+              <span className="font-medium text-Gray-950 dark:text-white">{selectedTitle}</span>
             </p>
             <span className="pointer-events-none absolute inset-y-0 end-3 3xl:end-5 flex items-center">
               {hasUnreadMessages && (

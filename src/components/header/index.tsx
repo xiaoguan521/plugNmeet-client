@@ -39,10 +39,15 @@ const Header = () => {
   const [showExportHub, setShowExportHub] = useState<boolean>(false);
 
   useEffect(() => {
-    if (roomTitle) {
-      setTitle(roomTitle);
-    }
-  }, [roomTitle]);
+    const trimmed = roomTitle?.trim() ?? '';
+    const lower = trimmed.toLowerCase();
+    const resolvedTitle =
+      !trimmed || lower === 'demo room' || lower === 'plugnmeet'
+        ? t('header.default-room-title')
+        : trimmed;
+    setTitle(resolvedTitle);
+    document.title = resolvedTitle;
+  }, [roomTitle, t]);
 
   const handleLogout = useCallback(() => {
     const confirm = async () => {

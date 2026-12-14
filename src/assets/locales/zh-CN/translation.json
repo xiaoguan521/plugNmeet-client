@@ -130,6 +130,7 @@
   },
   "header": {
     "aria-label": "会议标题",
+    "default-room-title": "视频会议",
     "hide-header": "隐藏标题栏",
     "show-header": "显示标题栏",
     "room-audio-volume": "会议音量",
@@ -307,6 +308,7 @@
     },
     "public-chat": "公共聊天",
     "private-chat": "私人聊天",
+    "chat-to": "发送至：",
     "select-chat-conversation-title": "选择一个对话",
     "menus": {
       "items": {
@@ -361,6 +363,8 @@
     "file-upload-success": "文件上传成功。",
     "file-upload-default-error": "上传文件时出错。",
     "chat-box-placeholder": "在此处发送消息、粘贴图片或拖放文件（换行：Shift + Enter）",
+    "message-placeholder": "输入消息",
+    "send": "发送",
     "sending-message": "正在发送，请稍候...",
     "reply": "回复",
     "edit-message": "编辑消息",
@@ -381,8 +385,11 @@
     "new-messages": "新消息",
     "scroll-to-bottom": "滚动到底部",
     "sync-chat": "与对等者同步聊天",
+    "public-chat-pip": "在画中画中显示公共聊天",
+    "no-chat-messages": "暂无消息",
     "load-earlier-messages": "加载早期消息",
-    "system-name": "系统"
+    "system-name": "系统",
+    "default-welcome-message": "欢迎进入视频会议！<br />点击左下角语音图标即可开启麦克风发言。"
   },
   "footer": {
     "aria-label": "会议控制",

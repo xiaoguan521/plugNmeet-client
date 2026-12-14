@@ -131,7 +131,12 @@ export default class HandleRoomData {
   }
 
   private setWindowTitle(title: string) {
-    window.document.title = title;
+    const trimmed = title?.trim() ?? '';
+    const lower = trimmed.toLowerCase();
+    window.document.title =
+      !trimmed || lower === 'demo room' || lower === 'plugnmeet'
+        ? i18n.t('header.default-room-title', { defaultValue: '视频会议' })
+        : trimmed;
   }
 
   private showRecordingNotification() {

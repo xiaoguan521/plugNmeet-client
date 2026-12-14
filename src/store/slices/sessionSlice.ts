@@ -32,8 +32,8 @@ const initialState: ISession = {
     sid: '',
     roomId: '',
     metadata: create(RoomMetadataSchema, {
-      roomTitle: 'plugNmeet',
-      welcomeMessage: 'Welcome to plugNmeet!',
+      roomTitle: '视频会议',
+      welcomeMessage: '',
       isRecording: false,
       isActiveRtmp: false,
       parentRoomId: '',

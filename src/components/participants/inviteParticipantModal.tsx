@@ -165,7 +165,12 @@ const InviteParticipantModal = ({ onClose }: IInviteParticipantModalProps) => {
   const handleCopy = useCallback(
     async (kind: 'id' | 'link' | 'all') => {
       const roomId = shareInfo?.room_id || inviteContext.roomId;
-      const roomTitle = shareInfo?.room_title || inviteContext.roomTitle || '视频会议';
+      const rawTitle = (shareInfo?.room_title || inviteContext.roomTitle || '').trim();
+      const lowerTitle = rawTitle.toLowerCase();
+      const roomTitle =
+        !rawTitle || lowerTitle === 'demo room' || lowerTitle === 'plugnmeet'
+          ? t('header.default-room-title')
+          : rawTitle;
       const shareUrl = shareInfo?.share_url || '';
 
       let text = '';

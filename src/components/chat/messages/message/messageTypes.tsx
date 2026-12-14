@@ -47,7 +47,15 @@ export const SystemMessage = memo(({ message, sentAt }: { message: string; sentA
 });
 SystemMessage.displayName = 'SystemMessage';
 
+const isDefaultEnglishWelcomeMessage = (message: string) =>
+  message.toLowerCase().includes('welcome to plugnmeet');
+
 export const WelcomeMessage = memo(({ message }: { message: string }) => {
+  const { t } = useTranslation();
+  const displayMessage = isDefaultEnglishWelcomeMessage(message)
+    ? t('right-panel.default-welcome-message')
+    : message;
+
   return (
     <div className="content w-full welcome">
       <div
@@ -57,7 +65,7 @@ export const WelcomeMessage = memo(({ message }: { message: string }) => {
         <div
           dir="auto"
           className="break-words"
-          dangerouslySetInnerHTML={{ __html: cleanHtmlForChat(message) }}
+          dangerouslySetInnerHTML={{ __html: cleanHtmlForChat(displayMessage) }}
         />
       </div>
     </div>
