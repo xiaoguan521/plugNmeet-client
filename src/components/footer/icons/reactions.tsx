@@ -118,12 +118,12 @@ const ReactionsIcon = () => {
 
   return (
     <>
-      <Popover className="reactions relative footer-icon">
+      <Popover className="reactions relative footer-icon flex items-center h-[42px] md:h-[48px] 3xl:h-[54px]">
         {({ open }) => (
           <>
             <PopoverButton
               className={clsx(
-                'relative cursor-pointer flex flex-col items-center justify-center min-w-[36px] sm:min-w-[44px] md:min-w-[56px] 3xl:min-w-[64px] h-[42px] md:h-[48px] 3xl:h-[54px] px-1 sm:px-1.5 md:px-2 rounded-lg transition-colors duration-150 outline-none focus-ring hover:bg-Gray-100 dark:hover:bg-white/10 text-Gray-900 dark:text-gray-200',
+                'relative cursor-pointer flex flex-col items-center justify-center min-w-[36px] sm:min-w-[44px] md:min-w-[56px] 3xl:min-w-[64px] h-full px-1 sm:px-1.5 md:px-2 rounded-lg transition-colors duration-150 outline-none focus-ring hover:bg-Gray-100 dark:hover:bg-white/10 text-Gray-900 dark:text-gray-200',
                 {
                   'has-tooltip': showTooltip,
                   'bg-Blue2-50 text-primary-color dark:bg-white/15 dark:text-white':

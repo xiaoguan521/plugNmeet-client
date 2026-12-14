@@ -51,7 +51,7 @@ const Footer = () => {
         </div>
 
         {/* Center: Tencent Meeting style primary meeting actions */}
-        <div className="footer-middle flex items-center justify-end sm:justify-center gap-0.5 sm:gap-1 md:gap-1.5 3xl:gap-2.5 flex-1 min-w-0">
+        <div className="footer-middle flex items-center justify-center gap-0.5 sm:gap-1 md:gap-1.5 3xl:gap-2.5 flex-1 min-w-0">
           <ScreenshareIcon />
           <InviteIcon />
           <ParticipantIcon />
@@ -59,7 +59,7 @@ const Footer = () => {
           <RecordingIcon />
           <ReactionsIcon />
           <MenusIcon isAdmin={isAdmin} />
-          <div className="icon block md:hidden ms-0.5">
+          <div className="icon flex md:hidden items-center ms-0.5">
             <EndMeetingButton />
           </div>
         </div>

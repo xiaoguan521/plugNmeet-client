@@ -49,10 +49,10 @@ const AudioParticipantCard = React.memo(
     return (
       <div
         className={clsx(
-          'relative flex flex-col items-center justify-center rounded-xl overflow-hidden select-none transition-all duration-150 bg-white dark:bg-dark-secondary2 border',
+          'audio-participant-card relative w-full min-w-0 flex flex-col items-center justify-center rounded-xl overflow-hidden select-none transition-all duration-150 bg-white dark:bg-dark-secondary2 border',
           isSingle
-            ? 'aspect-video min-h-[210px] sm:min-h-[260px] md:min-h-[340px]'
-            : 'aspect-video min-h-[118px] sm:min-h-[140px] md:min-h-[175px]',
+            ? 'aspect-[4/3] sm:aspect-video md:min-h-[340px]'
+            : 'aspect-[4/3] sm:aspect-video md:min-h-[175px]',
           isSpeaking
             ? 'border-[#28C76F] ring-2 ring-[#28C76F]/70 shadow-lg'
             : 'border-Gray-200 dark:border-white/10 shadow-sm',
@@ -84,7 +84,7 @@ const AudioParticipantCard = React.memo(
         </div>
 
         {/* Bottom-left Tencent Meeting style name pill */}
-        <div className="absolute bottom-2 start-2 sm:bottom-2.5 sm:start-2.5 max-w-[calc(100%-16px)] flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md bg-black/55 backdrop-blur-xs text-white text-[11px] sm:text-xs">
+        <div className="absolute bottom-1.5 start-1.5 sm:bottom-2.5 sm:start-2.5 max-w-[calc(100%-12px)] sm:max-w-[calc(100%-16px)] flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md bg-black/55 backdrop-blur-xs text-white text-[11px] sm:text-xs">
           <span className="shrink-0 flex items-center">
             {isMuted ? (
               <MicrophoneOff classes="h-3.5 w-auto text-[#F54A45]" />

@@ -33,7 +33,7 @@ const DarkThemeSwitcher = () => {
     <button
       type="button"
       onClick={toggleDarkMode}
-      className="flex items-center shrink-0 h-7 w-7 md:w-auto justify-center focus-ring"
+      className="hidden sm:flex items-center shrink-0 h-7 w-7 md:w-auto justify-center focus-ring"
       aria-label={t('header.menus.toggle-theme').toString()}
     >
       <div className="bg-Gray-100 dark:bg-dark-secondary2 border border-Gray-200 dark:border-white/10 p-0.5 rounded-lg overflow-hidden hidden md:flex items-center cursor-pointer transition-colors duration-200">

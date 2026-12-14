@@ -69,12 +69,12 @@ const Header = () => {
             <HeaderLogo />
             <DarkThemeSwitcher />
           </div>
-          <div className="middle flex-1 min-w-0 flex items-center justify-center z-10 order-2 py-0.5 mx-2 gap-2">
+          <div className="middle flex-1 min-w-0 flex items-center justify-center z-10 order-2 py-0.5 mx-1 sm:mx-2 gap-1.5 sm:gap-2">
             <h2 className="header-title text-xs sm:text-sm 3xl:text-base font-medium text-Gray-950 dark:text-gray-100 leading-tight text-center cursor-text truncate min-w-0">
               {title}
             </h2>
             {isActiveRecording && (
-              <span className="shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#F54A45]/15 border border-[#F54A45]/40 text-[#F54A45] text-[11px] font-medium leading-none">
+              <span className="shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-0.5 rounded-full bg-[#F54A45]/15 border border-[#F54A45]/40 text-[#F54A45] text-[10px] sm:text-[11px] font-medium leading-none">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#F54A45] animate-pulse" />
                 {t('footer.labels.recording')}
               </span>

@@ -572,9 +572,24 @@ body.mobile-forced-landscape #main-footer {
   padding-inline-end: max(0.5rem, env(safe-area-inset-right));
 }
 
+.landscape-device.is-mobile #main-footer .footer-inner,
+body.mobile-forced-landscape #main-footer .footer-inner {
+  height: 100%;
+  align-items: center;
+}
+
 .landscape-device.is-mobile #main-footer .footer-icon,
 body.mobile-forced-landscape #main-footer .footer-icon {
-  height: 36px;
+  height: 36px !important;
+  min-height: 36px !important;
+  min-width: 36px !important;
+  align-items: center !important;
+}
+
+.landscape-device.is-mobile #main-footer .footer-icon > button,
+body.mobile-forced-landscape #main-footer .footer-icon > button {
+  height: 36px !important;
+  min-width: 36px !important;
 }
 
 /* Hide semantic text labels in short mobile landscape viewports so controls stay compact */
@@ -622,8 +637,9 @@ body.mobile-forced-landscape .audio-participants-stage > div {
   gap: 0.5rem;
 }
 
-.landscape-device.is-mobile .audio-participants-stage .aspect-video,
-body.mobile-forced-landscape .audio-participants-stage .aspect-video {
-  min-height: 100px !important;
+.landscape-device.is-mobile .audio-participants-stage .audio-participant-card,
+body.mobile-forced-landscape .audio-participants-stage .audio-participant-card {
+  aspect-ratio: 16 / 9;
+  min-height: 0 !important;
   max-height: calc(100% - 4px);
 }

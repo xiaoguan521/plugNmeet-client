@@ -49,10 +49,10 @@ const MenusIcon = ({ isAdmin }: MenusIconProps) => {
 
   return (
     <>
-      <div className="menu relative z-10 footer-main-menu">
+      <div className="menu relative z-10 footer-main-menu flex items-center">
         <Menu>
           {({ open }) => (
-            <div>
+            <div className="flex items-center">
               <MenuButton
                 aria-label={t('footer.icons.menu').toString()}
                 className={`footer-menu relative footer-icon cursor-pointer flex flex-col items-center justify-center min-w-[36px] sm:min-w-[44px] md:min-w-[56px] 3xl:min-w-[64px] h-[42px] md:h-[48px] 3xl:h-[54px] px-1 sm:px-1.5 md:px-2 rounded-lg transition-colors duration-150 focus-ring hover:bg-Gray-100 dark:hover:bg-white/10 text-Gray-900 dark:text-gray-200 ${open ? 'bg-Blue2-50 text-primary-color dark:bg-white/15 dark:text-white' : ''}`}
