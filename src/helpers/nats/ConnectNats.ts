@@ -49,6 +49,7 @@ import { deleteRoomDB } from '../libs/idb';
 import { createLivekitConnection } from '../livekit/utils';
 import { executeChatTranslation } from '../../components/translation-transcription/helpers/apiConnections';
 import { teardownNativePublisher } from '../nativeBridge';
+import { suppressLeaveGuard } from '../hooks/useLeaveGuard';
 import { getNotepadController } from '../../components/shared-notepad/NotepadController';
 import { getWhiteboardController } from '../../components/whiteboard/collab';
 import { autoReturnToMainRoom } from '../../components/breakout-room/utils/breakoutRoom';
@@ -299,6 +300,7 @@ export default class ConnectNats {
   };
 
   public endSession = async (msg: string, backToMainRoom?: boolean) => {
+    suppressLeaveGuard();
     // Hybrid mode: tell the native host to release its LiveKit publisher + media
     // (no-op in a regular browser)
     teardownNativePublisher();

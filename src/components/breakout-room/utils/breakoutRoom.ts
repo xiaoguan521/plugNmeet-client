@@ -7,6 +7,7 @@ import { addUserNotification } from '../../../store/slices/roomSettingsSlice';
 import { setReturningToMainRoom } from '../../../store/slices/breakoutRoomSlice';
 import i18n from '../../../helpers/i18n';
 import { setSkipLandingOnce } from '../../landing/skipLandingOnce';
+import { suppressLeaveGuard } from '../../../helpers/hooks/useLeaveGuard';
 
 /**
  * Build the app URL for a fresh access token, reusing the current page's path
@@ -14,6 +15,7 @@ import { setSkipLandingOnce } from '../../landing/skipLandingOnce';
  * redirecting the current tab to this URL switches rooms in-place.
  */
 export const buildAccessTokenUrl = (token: string): string => {
+  suppressLeaveGuard();
   setSkipLandingOnce();
   const searchParams = new URLSearchParams(window.location.search);
   searchParams.set('access_token', token);

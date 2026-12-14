@@ -123,7 +123,7 @@ export default class ConnectLivekit extends EventEmitter implements IConnectLive
       enabled: !isUserRecorder(this.localUserId),
     });
     document.addEventListener('visibilitychange', this.onVisibilityLifecycle);
-    window.addEventListener('beforeunload', this.onBeforeUnload);
+    window.addEventListener('pagehide', this.onPageHide);
   }
 
   private onVisibilityLifecycle = () => {
@@ -132,7 +132,7 @@ export default class ConnectLivekit extends EventEmitter implements IConnectLive
     this.turnFallback.resetEvidence();
   };
 
-  private onBeforeUnload = () => {
+  private onPageHide = () => {
     document.removeEventListener('visibilitychange', this.onVisibilityLifecycle);
     this.clearReconnectingToast();
     this.adaptiveMediaController.dispose();
@@ -391,11 +391,11 @@ export default class ConnectLivekit extends EventEmitter implements IConnectLive
   }
 
   private onDisconnected = (reason?: DisconnectReason) => {
-    window.removeEventListener('beforeunload', this.onBeforeUnload);
+    window.removeEventListener('pagehide', this.onPageHide);
     document.removeEventListener('visibilitychange', this.onVisibilityLifecycle);
     this.connectionQualityMonitor.stop();
     this.adaptiveMediaController.dispose();
-    // Hybrid mode: tear down native publisher on disconnect (beforeunload fallback removed above)
+    // Hybrid mode: tear down native publisher on disconnect (pagehide fallback removed above)
     teardownNativePublisher();
 
     this.turnFallback.dispose();
