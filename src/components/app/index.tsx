@@ -51,7 +51,9 @@ const App = () => {
     isAppReady &&
       !loading &&
       !error &&
-      roomConnectionStatus === 'ready' &&
+      roomConnectionStatus !== 'disconnected' &&
+      roomConnectionStatus !== 'error' &&
+      roomConnectionStatus !== 'insert-e2ee-key' &&
       !isUserRecorder(openConnInfo?.userId ?? ''),
   );
 
