@@ -63,7 +63,7 @@ export const WelcomeMessage = memo(({ message }: { message: string }) => {
       >
         <div
           dir="auto"
-          className="break-words"
+          className="break-words whitespace-pre-line"
           dangerouslySetInnerHTML={{ __html: cleanHtmlForChat(displayMessage) }}
         />
       </div>

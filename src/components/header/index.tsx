@@ -22,6 +22,7 @@ import { APP_LAYOUT_CLASSES } from '../../helpers/dimensions';
 import { UserDeviceType } from '../../store/slices/interfaces/session';
 import { useMobileOrientationToggle } from '../../helpers/hooks/useMobileOrientation';
 import { RotateScreenIconSVG } from '../../assets/Icons/RotateScreenIconSVG';
+import { isDefaultEnglishRoomTitle } from '../../helpers/utils';
 
 const Header = () => {
   const roomTitle = useAppSelector((state) => state.session.currentRoom.metadata?.roomTitle);
@@ -39,12 +40,9 @@ const Header = () => {
   const [showExportHub, setShowExportHub] = useState<boolean>(false);
 
   useEffect(() => {
-    const trimmed = roomTitle?.trim() ?? '';
-    const lower = trimmed.toLowerCase();
-    const resolvedTitle =
-      !trimmed || lower === 'demo room' || lower === 'plugnmeet'
-        ? t('header.default-room-title', { defaultValue: '视频会议' })
-        : trimmed;
+    const resolvedTitle = isDefaultEnglishRoomTitle(roomTitle)
+      ? t('header.default-room-title', { defaultValue: '视频会议' })
+      : (roomTitle?.trim() ?? '');
     setTitle(resolvedTitle);
     document.title = resolvedTitle;
   }, [roomTitle, t]);

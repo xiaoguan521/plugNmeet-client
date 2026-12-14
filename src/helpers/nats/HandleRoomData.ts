@@ -12,7 +12,7 @@ import {
 import { DEFAULT_WHITEBOARD_OFFICE_FILE_ID } from '../../store/slices/interfaces/whiteboard';
 import i18n from '../i18n';
 import { addChatMessage, WELCOME_MESSAGE_ID } from '../../store/slices/chatMessagesSlice';
-import { sleep } from '../utils';
+import { isDefaultEnglishRoomTitle, sleep } from '../utils';
 import { addUserNotification } from '../../store/slices/roomSettingsSlice';
 
 export default class HandleRoomData {
@@ -131,12 +131,9 @@ export default class HandleRoomData {
   }
 
   private setWindowTitle(title: string) {
-    const trimmed = title?.trim() ?? '';
-    const lower = trimmed.toLowerCase();
-    window.document.title =
-      !trimmed || lower === 'demo room' || lower === 'plugnmeet'
-        ? i18n.t('header.default-room-title', { defaultValue: '视频会议' })
-        : trimmed;
+    window.document.title = isDefaultEnglishRoomTitle(title)
+      ? i18n.t('header.default-room-title', { defaultValue: '视频会议' })
+      : title.trim();
   }
 
   private showRecordingNotification() {

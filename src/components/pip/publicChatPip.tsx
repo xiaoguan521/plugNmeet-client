@@ -184,6 +184,7 @@ const PublicChatPip = () => {
                 </p>
                 <div
                   className="pip-chat-body"
+                  style={isSystem ? { whiteSpace: 'pre-line' } : undefined}
                   dir="auto"
                   dangerouslySetInnerHTML={{ __html: cleanHtmlForChat(bodyMessage) }}
                 />

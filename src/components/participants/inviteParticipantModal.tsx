@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Modal from '../../helpers/ui/modal';
 import { SearchIconSVG } from '../../assets/Icons/SearchIconSVG';
 import { PopupCloseSVGIcon } from '../../assets/Icons/PopupCloseSVGIcon';
+import { isDefaultEnglishRoomTitle } from '../../helpers/utils';
 import { store, useAppDispatch, useAppSelector } from '../../store';
 import { participantsSelector } from '../../store/slices/participantSlice';
 import { addUserNotification } from '../../store/slices/roomSettingsSlice';
@@ -166,11 +167,9 @@ const InviteParticipantModal = ({ onClose }: IInviteParticipantModalProps) => {
     async (kind: 'id' | 'link' | 'all') => {
       const roomId = shareInfo?.room_id || inviteContext.roomId;
       const rawTitle = (shareInfo?.room_title || inviteContext.roomTitle || '').trim();
-      const lowerTitle = rawTitle.toLowerCase();
-      const roomTitle =
-        !rawTitle || lowerTitle === 'demo room' || lowerTitle === 'plugnmeet'
-          ? t('header.default-room-title', { defaultValue: '视频会议' })
-          : rawTitle;
+      const roomTitle = isDefaultEnglishRoomTitle(rawTitle)
+        ? t('header.default-room-title', { defaultValue: '视频会议' })
+        : rawTitle;
       const shareUrl = shareInfo?.share_url || '';
 
       let text = '';
