@@ -244,22 +244,22 @@ const WebcamIcon = () => {
       if (showPlusIcon) {
         return (
           <>
-            <Camera classes={'h-4 3xl:h-5 w-auto'} />
-            <span className="add absolute -top-2 -end-2 z-10">
+            <Camera classes={'h-[18px] 3xl:h-5 w-auto'} />
+            <span className="add absolute -top-1 -end-1.5 z-10 flex items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5 3xl:[&>svg]:h-4 3xl:[&>svg]:w-4">
               {isWebcamLocked ? <i className="pnm-lock primaryColor" /> : <PlusIcon />}
             </span>
           </>
         );
       } else {
         // Not active, but a device is selected (web only, means it's off but ready to be turned on)
-        return <CameraOff classes={'h-4 3xl:h-5 w-auto'} />;
+        return <CameraOff classes={'h-[18px] 3xl:h-5 w-auto'} />;
       }
     } else {
       // Webcam is active
       if (isMuted) {
-        return <CameraOff classes={'h-4 3xl:h-5 w-auto'} />;
+        return <CameraOff classes={'h-[18px] 3xl:h-5 w-auto'} />;
       } else {
-        return <Camera classes={'h-4 3xl:h-5 w-auto'} />;
+        return <Camera classes={'h-[18px] 3xl:h-5 w-auto'} />;
       }
     }
   };

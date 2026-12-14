@@ -372,7 +372,7 @@ const MicrophoneIcon = () => {
               {!isActiveMicrophone ? (
                 <>
                   <Microphone classes={'h-[18px] 3xl:h-5 w-auto'} />
-                  <span className="add absolute -top-1 -end-1.5 z-10 scale-90">
+                  <span className="add absolute -top-1 -end-1.5 z-10 flex items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5 3xl:[&>svg]:h-4 3xl:[&>svg]:w-4">
                     {isLocked ? <i className="pnm-lock primaryColor" /> : <PlusIcon />}
                   </span>
                 </>
