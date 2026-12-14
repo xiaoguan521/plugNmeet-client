@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { store, useAppSelector } from '../../store';
 import { selectPublicChatMessages } from '../../store/slices/chatMessagesSlice';
-import { cleanHtmlForChat } from '../../helpers/utils';
+import { cleanHtmlForChat, isDefaultEnglishWelcomeMessage } from '../../helpers/utils';
 import { getNatsConn } from '../../helpers/nats';
 import { renderMarkdown } from '../insights-ai/ai-text-chat/helpers/renderMarkdown';
 import { canSendPublicChatMessage } from './chatPermissions';
@@ -166,7 +166,16 @@ const PublicChatPip = () => {
           <li className="pip-chat-empty">{t('right-panel.no-chat-messages').toString()}</li>
         ) : (
           recentMessages.map((message) => {
-            const name = message.fromName?.trim() || t('other').toString();
+            const isSystem = message.fromUserId === 'system';
+            const name = isSystem
+              ? t('right-panel.system-name', { defaultValue: '系统' }).toString()
+              : message.fromName?.trim() || t('other').toString();
+            const bodyMessage =
+              isSystem && isDefaultEnglishWelcomeMessage(message.message)
+                ? t('right-panel.default-welcome-message', {
+                    defaultValue: '欢迎进入视频会议！<br />点击左下角语音图标即可开启麦克风发言。',
+                  }).toString()
+                : message.message;
 
             return (
               <li className="pip-chat-item" key={message.id}>
@@ -176,7 +185,7 @@ const PublicChatPip = () => {
                 <div
                   className="pip-chat-body"
                   dir="auto"
-                  dangerouslySetInnerHTML={{ __html: cleanHtmlForChat(message.message) }}
+                  dangerouslySetInnerHTML={{ __html: cleanHtmlForChat(bodyMessage) }}
                 />
               </li>
             );

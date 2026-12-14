@@ -21,6 +21,7 @@ import { mergeUsersWithPreassigned, usePreassignedRooms } from './usePreassigned
 import WhiteboardShareSection from './whiteboardShareSection';
 import NotepadShareSection from './notepadShareSection';
 import PollsShareSection from './pollsShareSection';
+import { isDefaultEnglishWelcomeMessage } from '../../../helpers/utils';
 
 interface IFromElemsProps {
   createBreakoutRooms: (req: CreateBreakoutRoomsReq) => void;
@@ -78,9 +79,17 @@ const FromElems = ({ createBreakoutRooms, isLoading, setMessage }: IFromElemsPro
   const [totalRooms, setTotalRooms] = useState<number>(initialTotalRooms);
   const preTotalRooms = useStorePreviousInt(totalRooms);
   const [roomDuration, setRoomDuration] = useState<number>(15);
-  const [welcomeMsg, setWelcomeMsg] = useState<string>(
-    () => store.getState().session.currentRoom.metadata?.welcomeMessage ?? '',
-  );
+  const [welcomeMsg, setWelcomeMsg] = useState<string>(() => {
+    const raw = store.getState().session.currentRoom.metadata?.welcomeMessage ?? '';
+    if (isDefaultEnglishWelcomeMessage(raw)) {
+      return t('right-panel.default-welcome-message', {
+        defaultValue: '欢迎进入视频会议！<br />点击左下角语音图标即可开启麦克风发言。',
+      })
+        .replace(/<br\s*\/?>/gi, '\n')
+        .trim();
+    }
+    return raw;
+  });
   const [allowReturnToMainRoom, setAllowReturnToMainRoom] = useState<boolean>(
     initialAllowReturnToMainRoom,
   );

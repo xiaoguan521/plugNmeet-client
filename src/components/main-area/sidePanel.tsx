@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { Transition } from '@headlessui/react';
+import { useTranslation } from 'react-i18next';
 import {
   SIDE_PANEL_MAX_WIDTH,
   SIDE_PANEL_MIN_WIDTH,
@@ -32,6 +33,7 @@ const SidePanel = ({
   onNudgeWidth,
   onResetWidth,
 }: SidePanelProps) => {
+  const { t } = useTranslation();
   // On panel switch the old panel unmounts instantly; a real close keeps the slide-out.
   const instantLeave = !isActive && anyPanelActive;
   return (
@@ -61,7 +63,9 @@ const SidePanel = ({
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize side panel"
+            aria-label={t('right-panel.resize-side-panel-aria', {
+              defaultValue: '调整侧边栏宽度',
+            }).toString()}
             aria-valuemin={SIDE_PANEL_MIN_WIDTH}
             aria-valuemax={SIDE_PANEL_MAX_WIDTH}
             aria-valuenow={panelWidthForA11y ?? undefined}
@@ -86,7 +90,9 @@ const SidePanel = ({
               }
             }}
             onDoubleClick={() => onResetWidth?.()}
-            title="Drag to resize (double-click to reset)"
+            title={t('right-panel.resize-side-panel', {
+              defaultValue: '拖动调整宽度（双击重置）',
+            }).toString()}
             className="hidden md:block absolute top-0 bottom-0 start-0 w-[12px] -ms-[6px] cursor-col-resize z-30 touch-none select-none outline-none"
             {...dragHandleProps}
           >

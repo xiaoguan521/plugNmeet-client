@@ -9,7 +9,7 @@ import Avatar from './avatar';
 import DeferredMessageActions from './deferredMessageActions';
 import { AiIconSVG } from '../../../../assets/Icons/AiIconSVG';
 import { NotifyIconSVG } from '../../../../assets/Icons/NotifyIconSVG';
-import { cleanHtmlForChat } from '../../../../helpers/utils';
+import { cleanHtmlForChat, isDefaultEnglishWelcomeMessage } from '../../../../helpers/utils';
 import { IBubbleProps, IReplyQuoteProps } from './types';
 
 export const SystemMessage = memo(({ message, sentAt }: { message: string; sentAt?: string }) => {
@@ -46,9 +46,6 @@ export const SystemMessage = memo(({ message, sentAt }: { message: string; sentA
   );
 });
 SystemMessage.displayName = 'SystemMessage';
-
-const isDefaultEnglishWelcomeMessage = (message: string) =>
-  message.toLowerCase().includes('welcome to plugnmeet');
 
 export const WelcomeMessage = memo(({ message }: { message: string }) => {
   const { t } = useTranslation();
@@ -216,6 +213,7 @@ MyMessage.displayName = 'MyMessage';
 
 export const OtherUserMessage = memo(
   ({ body, chatKey, currentUserId, isAdmin, onEditStart, onJumpQuote }: IBubbleProps) => {
+    const { t } = useTranslation();
     const participantName = useAppSelector(
       (state) => participantsSelector.selectById(state, body.fromUserId)?.name,
     );
@@ -229,7 +227,11 @@ export const OtherUserMessage = memo(
           <div className="name min-h-5 flex items-center text-sm text-Gray-800 dark:text-white font-medium pb-1.5 capitalize justify-between">
             <p>
               {displayName}
-              {!participantName && <span className="text-[10px] pl-1">(offline)</span>}
+              {!participantName && (
+                <span className="text-[10px] pl-1">
+                  ({t('right-panel.offline', { defaultValue: '已离线' })})
+                </span>
+              )}
             </p>
             <div className="flex items-center gap-1">
               <p className="time text-xs text-Gray-600">

@@ -406,6 +406,9 @@
     "no-chat-messages": "No messages yet",
     "load-earlier-messages": "Load earlier messages",
     "system-name": "System",
+    "offline": "offline",
+    "resize-side-panel": "Drag to resize (double-click to reset)",
+    "resize-side-panel-aria": "Resize side panel",
     "default-welcome-message": "Welcome to the video meeting!<br />Click the audio icon at the bottom left to join audio."
   },
   "footer": {
@@ -638,6 +641,7 @@
     }
   },
   "whiteboard": {
+    "title": "Whiteboard",
     "page": "Page {{count}}",
     "converting": "Please wait, the file is being converted.",
     "file-ready": "File is ready",

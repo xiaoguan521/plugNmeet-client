@@ -771,7 +771,7 @@ const Whiteboard = ({ onReadyExcalidrawAPI }: WhiteboardProps) => {
           isCollaborating={true}
           initialState={initialStateViewport}
           theme={theme}
-          name="plugNmeet whiteboard"
+          name={t('whiteboard.title', { defaultValue: '会议白板' }).toString()}
           aiEnabled={canEdit}
           UIOptions={{
             canvasActions: {

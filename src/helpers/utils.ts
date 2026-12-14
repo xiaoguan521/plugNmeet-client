@@ -438,6 +438,15 @@ export const isMobileOrTablet = () => {
   return isIpad || md.mobile() !== null || md.tablet() !== null;
 };
 
+export const isDefaultEnglishRoomTitle = (title?: string): boolean => {
+  const normalized = title?.trim().toLowerCase() ?? '';
+  return !normalized || normalized === 'demo room' || normalized === 'plugnmeet';
+};
+
+export const isDefaultEnglishWelcomeMessage = (message?: string): boolean => {
+  return !!message && message.toLowerCase().includes('welcome to plugnmeet');
+};
+
 export const cleanHtmlForChat = (rawText: string) => {
   return sanitizeHtml(rawText, {
     // Static markup only: no scripts, styles, event handlers or url-bearing
