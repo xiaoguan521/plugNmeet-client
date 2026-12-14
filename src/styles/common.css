@@ -587,7 +587,11 @@ body.mobile-forced-landscape #main-footer .footer-icon {
 }
 
 .landscape-device.is-mobile #main-footer .footer-icon > button,
-body.mobile-forced-landscape #main-footer .footer-icon > button {
+body.mobile-forced-landscape #main-footer .footer-icon > button,
+.landscape-device.is-mobile #main-footer .footer-icon .microphone-wrap > button,
+body.mobile-forced-landscape #main-footer .footer-icon .microphone-wrap > button,
+.landscape-device.is-mobile #main-footer .footer-icon .cam-wrap > button,
+body.mobile-forced-landscape #main-footer .footer-icon .cam-wrap > button {
   height: 36px !important;
   min-width: 36px !important;
 }
@@ -637,9 +641,14 @@ body.mobile-forced-landscape .audio-participants-stage > div {
   gap: 0.5rem;
 }
 
-.landscape-device.is-mobile .audio-participants-stage .audio-participant-card,
+.landscape-device.is-mobile .audio-participants-stage .audio-participant-card {
+  aspect-ratio: 16 / 9;
+  min-height: 0 !important;
+  max-height: calc(100dvh - 104px);
+}
+
 body.mobile-forced-landscape .audio-participants-stage .audio-participant-card {
   aspect-ratio: 16 / 9;
   min-height: 0 !important;
-  max-height: calc(100% - 4px);
+  max-height: calc(100dvw - 104px);
 }

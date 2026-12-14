@@ -59,13 +59,10 @@ const Footer = () => {
           <RecordingIcon />
           <ReactionsIcon />
           <MenusIcon isAdmin={isAdmin} />
-          <div className="icon flex md:hidden items-center ms-0.5">
-            <EndMeetingButton />
-          </div>
         </div>
 
-        {/* Right: prominent red End / Leave button on desktop */}
-        <div className="footer-right hidden md:flex items-center justify-end shrink-0">
+        {/* Right: prominent red End / Leave button */}
+        <div className="footer-right flex items-center justify-end shrink-0">
           <EndMeetingButton />
         </div>
 
