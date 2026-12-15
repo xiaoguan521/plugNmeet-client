@@ -115,19 +115,20 @@ const MicIcon = ({ userId, isRemoteParticipant }: MicIconProps) => {
   }, [volume, t]);
 
   const render = useMemo(() => {
-    if (audioTracks > 0) {
+    if (audioTracks && audioTracks > 0) {
       if (isMuted) {
-        return <MicrophoneOff classes={'h-3 3xl:h-4 w-auto'} />;
+        return <MicrophoneOff classes={'h-3 3xl:h-4 w-auto text-red-500'} />;
       }
       // if this user is a remote Participant, then we can control volume.
       if (isRemoteParticipant) {
         return renderVolumeControl();
       }
       // for local user don't need
-      return <Microphone classes={'h-3 3xl:h-4 w-auto'} />;
+      return <Microphone classes={'h-3 3xl:h-4 w-auto text-emerald-500'} />;
     }
 
-    return null;
+    // Users who joined without publishing a microphone track are muted — show muted icon explicitly.
+    return <MicrophoneOff classes={'h-3 3xl:h-4 w-auto text-red-500'} />;
   }, [isRemoteParticipant, renderVolumeControl, audioTracks, isMuted]);
 
   return render && <IconWrapper>{render}</IconWrapper>;

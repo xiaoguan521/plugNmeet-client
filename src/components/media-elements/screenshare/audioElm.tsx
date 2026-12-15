@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { RemoteAudioTrack } from 'livekit-client';
 import { throttle } from 'es-toolkit';
 
+import {
+  registerManagedAudio,
+  tryPlayAudioElement,
+} from '../../../helpers/livekit/audioPlaybackManager';
 import { useAppSelector } from '../../../store';
 
 interface IAudioElmProps {
@@ -27,15 +31,17 @@ const AudioElm = ({ audioTrack }: IAudioElmProps) => {
 
   useEffect(() => {
     const el = ref.current;
-    if (el) {
-      audioTrack.attach(el);
-      audioTrack.setVolume(roomScreenShareAudioVolume);
+    if (!el) {
+      return;
     }
+    const unregister = registerManagedAudio(el);
+    audioTrack.attach(el);
+    audioTrack.setVolume(roomScreenShareAudioVolume);
+    void tryPlayAudioElement(el);
 
     return () => {
-      if (el) {
-        audioTrack.detach(el);
-      }
+      unregister();
+      audioTrack.detach(el);
     };
     //eslint-disable-next-line
   }, [audioTrack]);
@@ -52,7 +58,7 @@ const AudioElm = ({ audioTrack }: IAudioElmProps) => {
     if (!isNatsServerConnected) {
       el.pause();
     } else if (isNatsServerConnected && el.paused) {
-      el.play().then();
+      void tryPlayAudioElement(el);
     }
   }, [isNatsServerConnected]);
 

@@ -114,29 +114,6 @@ const MicrophoneIcon = () => {
     }
   }, [currentRoom]);
 
-  const manageMic = useCallback(async () => {
-    if (hybrid) {
-      if (isLocked || !nativeAvailable) return;
-      if (!isActiveMicrophone) {
-        publishNativeMedia(NativeMediaSource.MIC);
-      } else if (isMicMuted) {
-        unmuteNativeMedia(NativeMediaSource.MIC);
-      } else {
-        muteNativeMedia(NativeMediaSource.MIC);
-      }
-      return;
-    }
-
-    if (!isActiveMicrophone && !isLocked) {
-      // Picker enumerates + sorts itself; don't pre-fill [0] here.
-      dispatch(updateShowMicrophoneModal(true));
-    }
-
-    if (isActiveMicrophone) {
-      await muteUnmuteMic();
-    }
-  }, [isActiveMicrophone, isMicMuted, isLocked, dispatch, muteUnmuteMic, hybrid, nativeAvailable]);
-
   const getTooltipText = () => {
     if (hybrid && !nativeAvailable) {
       return t('footer.icons.native-publisher-unavailable');
@@ -197,10 +174,8 @@ const MicrophoneIcon = () => {
     [dispatch, reportNoiseSuppressionFailure, t],
   );
 
-  const onCloseMicrophoneModal = useCallback(
+  const publishMicrophone = useCallback(
     async (deviceId?: string) => {
-      dispatch(updateShowMicrophoneModal(false));
-
       if (!currentRoom) {
         return;
       }
@@ -218,7 +193,7 @@ const MicrophoneIcon = () => {
         return;
       }
 
-      if (isEmpty(deviceId) || isPublishing.current) {
+      if (isPublishing.current) {
         return;
       }
       isPublishing.current = true;
@@ -227,9 +202,7 @@ const MicrophoneIcon = () => {
       let published = false;
       try {
         const localTracks = await createLocalTracks({
-          audio: {
-            deviceId: deviceId,
-          },
+          audio: deviceId ? { deviceId } : true,
           video: false,
         });
 
@@ -262,22 +235,116 @@ const MicrophoneIcon = () => {
             await currentRoom.localParticipant.setMicrophoneEnabled(false);
             dispatch(updateIsMicMuted(true));
           }
+
+          // Populate available audio input devices for the MicMenu switcher.
+          const resolvedDeviceId =
+            deviceId || audioTrack.mediaStreamTrack?.getSettings?.().deviceId || '';
+          if (resolvedDeviceId) {
+            dispatch(updateSelectedAudioDevice(resolvedDeviceId));
+          }
+          if (navigator.mediaDevices?.enumerateDevices) {
+            void navigator.mediaDevices
+              .enumerateDevices()
+              .then((devices) => {
+                const audioInputs = devices
+                  .filter((d) => d.kind === 'audioinput' && d.deviceId)
+                  .map((d) => ({ id: d.deviceId, label: d.label }));
+                if (audioInputs.length > 0) {
+                  dispatch(addAudioDevices(audioInputs));
+                  if (!resolvedDeviceId) {
+                    dispatch(updateSelectedAudioDevice(audioInputs[0].id));
+                  }
+                }
+              })
+              .catch(() => {
+                // ignore device enumeration errors
+              });
+          }
         }
-        if (deviceId != null) {
-          dispatch(updateSelectedAudioDevice(deviceId));
-        }
-      } catch (e) {
+      } catch (e: any) {
         console.error(e);
         // Drop the candidate we captured so a failed publish leaves no live mic.
         if (!published) {
           audioTrack?.stop();
         }
+        const errName = e?.name ?? '';
+        if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+          dispatch(
+            addUserNotification({
+              message: t('footer.notice.mic-permission-denied', {
+                defaultValue: '麦克风权限被拒绝，请在浏览器地址栏允许访问麦克风后重试',
+              }),
+              typeOption: 'error',
+            }),
+          );
+        } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+          dispatch(
+            addUserNotification({
+              message: t('footer.notice.mic-not-found', {
+                defaultValue: '未检测到可用的麦克风设备，请检查麦克风连接',
+              }),
+              typeOption: 'error',
+            }),
+          );
+        } else {
+          dispatch(
+            addUserNotification({
+              message: t('footer.notice.mic-open-failed', {
+                defaultValue: '开启麦克风失败，请检查麦克风设备或浏览器权限',
+              }),
+              typeOption: 'error',
+            }),
+          );
+        }
       } finally {
         isPublishing.current = false;
       }
     },
-    [dispatch, currentRoom, muteOnStartRef, selectedAudioDevice, setTrackNoiseSuppression],
+    [dispatch, currentRoom, muteOnStartRef, selectedAudioDevice, setTrackNoiseSuppression, t],
   );
+
+  const onCloseMicrophoneModal = useCallback(
+    async (deviceId?: string) => {
+      dispatch(updateShowMicrophoneModal(false));
+      if (isEmpty(deviceId)) {
+        return;
+      }
+      await publishMicrophone(deviceId);
+    },
+    [dispatch, publishMicrophone],
+  );
+
+  const manageMic = useCallback(async () => {
+    if (hybrid) {
+      if (isLocked || !nativeAvailable) return;
+      if (!isActiveMicrophone) {
+        publishNativeMedia(NativeMediaSource.MIC);
+      } else if (isMicMuted) {
+        unmuteNativeMedia(NativeMediaSource.MIC);
+      } else {
+        muteNativeMedia(NativeMediaSource.MIC);
+      }
+      return;
+    }
+
+    if (!isActiveMicrophone && !isLocked) {
+      await publishMicrophone(selectedAudioDevice || undefined);
+      return;
+    }
+
+    if (isActiveMicrophone) {
+      await muteUnmuteMic();
+    }
+  }, [
+    isActiveMicrophone,
+    isMicMuted,
+    isLocked,
+    selectedAudioDevice,
+    publishMicrophone,
+    muteUnmuteMic,
+    hybrid,
+    nativeAvailable,
+  ]);
 
   /** Live toggle callback for the mic modal; the modal guards repeated clicks. */
   const onNoiseSuppressionChange = useCallback(

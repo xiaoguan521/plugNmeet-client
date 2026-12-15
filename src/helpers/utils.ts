@@ -157,10 +157,10 @@ export const getScreenShareResolutionName = () => {
   // host's default can't bypass the bandwidth limit.
   const rawDefault = getConfigValue<string>(
     'defaultScreenShareResolution',
-    'h1080fps30',
+    'h1080fps15',
     'DEFAULT_SCREEN_SHARE_RESOLUTION',
   );
-  const configured = validPreset(rawDefault, SCREENSHARE_RESOLUTION_KEYS, 'h1080fps30');
+  const configured = validPreset(rawDefault, SCREENSHARE_RESOLUTION_KEYS, 'h1080fps15');
   return validPreset(
     store.getState().roomSettings.selectedScreenShareResolution,
     getCappedResolutions(SCREENSHARE_RESOLUTION_KEYS, rawDefault),
@@ -204,35 +204,29 @@ export const getWebcamResolution = (preset = getWebcamResolutionName()) => {
   return { ...resolution };
 };
 
-export const getScreenShareResolution = () => {
+export const getScreenSharePreset = () => {
   const selected = getScreenShareResolutionName();
-  let resolution = ScreenSharePresets.h1080fps30.resolution;
-
   switch (selected) {
     case 'h360fps3':
-      resolution = ScreenSharePresets.h360fps3.resolution;
-      break;
+      return ScreenSharePresets.h360fps3;
     case 'h360fps15':
-      resolution = ScreenSharePresets.h360fps15.resolution;
-      break;
+      return ScreenSharePresets.h360fps15;
     case 'h720fps5':
-      resolution = ScreenSharePresets.h720fps5.resolution;
-      break;
+      return ScreenSharePresets.h720fps5;
     case 'h720fps15':
-      resolution = ScreenSharePresets.h720fps15.resolution;
-      break;
+      return ScreenSharePresets.h720fps15;
     case 'h720fps30':
-      resolution = ScreenSharePresets.h720fps30.resolution;
-      break;
-    case 'h1080fps15':
-      resolution = ScreenSharePresets.h1080fps15.resolution;
-      break;
+      return ScreenSharePresets.h720fps30;
     case 'h1080fps30':
-      resolution = ScreenSharePresets.h1080fps30.resolution;
-      break;
+      return ScreenSharePresets.h1080fps30;
+    case 'h1080fps15':
+    default:
+      return ScreenSharePresets.h1080fps15;
   }
+};
 
-  return resolution;
+export const getScreenShareResolution = () => {
+  return { ...getScreenSharePreset().resolution };
 };
 
 export const getAudioPreset = () => {

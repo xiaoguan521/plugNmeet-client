@@ -109,10 +109,29 @@ export const verifyToken = once(
       }
     } else {
       setLoading(false);
-      setError({
-        title: i18n.t('app.verification-failed-title'),
-        text: i18n.t(res.msg),
-      });
+      if (res.msg === 'notifications.room-not-active') {
+        setError({
+          title: i18n.t('app.meeting-ended-title', { defaultValue: '会议已结束' }),
+          text: i18n.t('notifications.room-not-active', {
+            defaultValue: '当前会议已结束或尚未开始，如需继续沟通请联系主持人重新发起会议。',
+          }),
+          variant: 'info',
+        });
+      } else if (res.msg === 'notifications.token-expired') {
+        setError({
+          title: i18n.t('app.token-expired-title', { defaultValue: '入会链接已过期' }),
+          text: i18n.t('notifications.token-expired', {
+            defaultValue: '当前入会链接已过期，请从 OA 重新点击进入或向主持人获取最新链接。',
+          }),
+          variant: 'info',
+        });
+      } else {
+        setError({
+          title: i18n.t('app.verification-failed-title'),
+          text: i18n.t(res.msg),
+          variant: 'error',
+        });
+      }
     }
   },
 );

@@ -16,12 +16,16 @@ const MicStatus = ({ userId }: IMicStatusProps) => {
     (state) => participantsSelector.selectById(state, userId)?.isMuted,
   );
 
+  const muted = !audioTracks || audioTracks <= 0 || isMuted;
+
   return (
-    audioTracks > 0 && (
-      <div className="mic-status cursor-pointer w-7 h-7 text-white rounded-full bg-Gray-950/50 shadow-shadowXS flex items-center justify-center absolute end-3 top-3 z-30">
-        {isMuted ? <MicrophoneOff classes={'h-4 w-auto'} /> : <Microphone classes={'h-4 w-auto'} />}
-      </div>
-    )
+    <div className="mic-status cursor-pointer w-7 h-7 text-white rounded-full bg-Gray-950/60 shadow-shadowXS flex items-center justify-center absolute end-3 top-3 z-30">
+      {muted ? (
+        <MicrophoneOff classes={'h-4 w-auto text-red-400'} />
+      ) : (
+        <Microphone classes={'h-4 w-auto text-emerald-400'} />
+      )}
+    </div>
   );
 };
 

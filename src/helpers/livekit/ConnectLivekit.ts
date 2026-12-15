@@ -54,6 +54,7 @@ import ConnectionQualityMonitor, {
 } from './ConnectionQualityMonitor';
 import AdaptiveMediaController from './AdaptiveMediaController';
 import TurnFallbackController from './turn/TurnFallbackController';
+import { bindRoomAudioPlayback } from './audioPlaybackManager';
 import { updateOverallConnectionQuality } from '../../store/slices/sessionSlice';
 import {
   initializeNativePublisher,
@@ -96,6 +97,7 @@ export default class ConnectLivekit extends EventEmitter implements IConnectLive
   private lastMeasuredUploadQuality: PnmConnectionQuality | null = null;
   private readonly connectionQualityMonitor: ConnectionQualityMonitor;
   private readonly adaptiveMediaController: AdaptiveMediaController;
+  private cleanupAudioPlayback: (() => void) | undefined = undefined;
 
   constructor(
     errorState: Dispatch<IErrorPageProps>,
@@ -345,6 +347,9 @@ export default class ConnectLivekit extends EventEmitter implements IConnectLive
     room.on(RoomEvent.TrackUnmuted, this.handleMediaTracks.trackUnmuted);
     room.on(RoomEvent.TrackStreamStateChanged, this.handleMediaTracks.trackStreamStateChanged);
 
+    this.cleanupAudioPlayback?.();
+    this.cleanupAudioPlayback = bindRoomAudioPlayback(room);
+
     this._room = room;
   }
 
@@ -395,6 +400,8 @@ export default class ConnectLivekit extends EventEmitter implements IConnectLive
     document.removeEventListener('visibilitychange', this.onVisibilityLifecycle);
     this.connectionQualityMonitor.stop();
     this.adaptiveMediaController.dispose();
+    this.cleanupAudioPlayback?.();
+    this.cleanupAudioPlayback = undefined;
     // Hybrid mode: tear down native publisher on disconnect (pagehide fallback removed above)
     teardownNativePublisher();
 

@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { store, useAppDispatch, useAppSelector } from '../../../../store';
+import { addUserNotification } from '../../../../store/slices/roomSettingsSlice';
 import {
   setActiveSidePanel,
   updateDisplaySpeechSettingOptionsModal,
@@ -35,11 +36,12 @@ const IconsInMenu = () => {
 
   const [showInviteModal, setShowInviteModal] = useState(false);
 
-  const { roomFeatures, isRecorder } = useMemo(() => {
+  const { roomFeatures, isRecorder, isAdmin } = useMemo(() => {
     const session = store.getState().session;
     return {
       roomFeatures: session.currentRoom?.metadata?.roomFeatures,
       isRecorder: !!session.currentUser?.isRecorder,
+      isAdmin: !!session.currentUser?.metadata?.isAdmin,
     };
   }, []);
 
@@ -48,10 +50,18 @@ const IconsInMenu = () => {
   );
   const toggleWhiteboard = useCallback(() => {
     if (store.getState().bottomIconsActivity.isActiveScreenshare) {
+      dispatch(
+        addUserNotification({
+          message: t('footer.notice.stop-screenshare-before-whiteboard', {
+            defaultValue: '请先停止屏幕共享后再开启白板',
+          }),
+          typeOption: 'warning',
+        }),
+      );
       return;
     }
     dispatch(updateIsActiveWhiteboard(!isActiveWhiteboard));
-  }, [dispatch, isActiveWhiteboard]);
+  }, [dispatch, isActiveWhiteboard, t]);
 
   const isActiveSharedNotePad = useAppSelector(
     (state) => state.bottomIconsActivity.isActiveSharedNotePad,
@@ -115,7 +125,7 @@ const IconsInMenu = () => {
           customClass="sm:hidden"
         />
       )}
-      {roomFeatures?.whiteboardFeatures?.isAllow && (
+      {isAdmin && roomFeatures?.whiteboardFeatures?.isAllow && (
         <MenuItemHelper
           onClick={toggleWhiteboard}
           icon={<WhiteBoardIconSVG />}

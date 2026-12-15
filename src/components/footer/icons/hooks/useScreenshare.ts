@@ -6,7 +6,7 @@ import { NativeMediaSource } from 'plugnmeet-protocol-js';
 import { store, useAppDispatch, useAppSelector } from '../../../../store';
 import { updateIsActiveScreenshare } from '../../../../store/slices/bottomIconsActivitySlice';
 import { updateScreenSharing } from '../../../../store/slices/sessionSlice';
-import { getScreenShareResolution } from '../../../../helpers/utils';
+import { getScreenSharePreset } from '../../../../helpers/utils';
 import { getMediaServerConnRoom } from '../../../../helpers/livekit/utils';
 import { addUserNotification } from '../../../../store/slices/roomSettingsSlice';
 import {
@@ -137,18 +137,36 @@ const useScreenshare = (): UseScreenshareReturn => {
           return;
         }
 
+        const preset = getScreenSharePreset();
         const option: ScreenShareCaptureOptions = {
           audio: true,
+          contentHint: 'detail',
         };
         const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
         if (!isSafari) {
-          option.resolution = getScreenShareResolution();
+          option.resolution = { ...preset.resolution };
         }
 
         const localTracks = await createLocalScreenTracks(option);
         for (let i = 0; i < localTracks.length; i++) {
           const track = localTracks[i];
-          await currentRoom.localParticipant.publishTrack(track);
+          if (track.kind === Track.Kind.Video) {
+            try {
+              if ('contentHint' in track.mediaStreamTrack) {
+                track.mediaStreamTrack.contentHint = 'detail';
+              }
+            } catch {
+              // ignore unsupported contentHint assignment
+            }
+            await currentRoom.localParticipant.publishTrack(track, {
+              simulcast: false,
+              degradationPreference: 'maintain-resolution',
+              screenShareEncoding: preset.encoding,
+              videoEncoding: preset.encoding,
+            });
+          } else {
+            await currentRoom.localParticipant.publishTrack(track);
+          }
         }
 
         dispatch(updateIsActiveScreenshare(true));

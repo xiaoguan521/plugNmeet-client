@@ -652,3 +652,14 @@ body.mobile-forced-landscape .audio-participants-stage .audio-participant-card {
   min-height: 0 !important;
   max-height: calc(100dvw - 104px);
 }
+
+dialog.chat-image-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.chat-image-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

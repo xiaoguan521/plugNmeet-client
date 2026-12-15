@@ -13,6 +13,7 @@ import DummyAudio from './dummyAudio';
 import { store, useAppDispatch } from '../../store';
 import { addServerVersion, addToken } from '../../store/slices/sessionSlice';
 import AudioNotification from './audioNotification';
+import AudioUnlockBanner from './audioUnlockBanner';
 import ReactionsOverlay from '../reactions';
 import useKeyboardShortcuts from '../../helpers/hooks/useKeyboardShortcuts';
 import useClientCustomization from '../../helpers/hooks/useClientCustomization';
@@ -144,7 +145,7 @@ const App = () => {
     }
 
     if (error) {
-      return <ErrorPage title={error.title} text={error.text} />;
+      return <ErrorPage title={error.title} text={error.text} variant={error.variant} />;
     }
 
     if (roomConnectionStatus === 'insert-e2ee-key') {
@@ -164,6 +165,7 @@ const App = () => {
         <MainAreaWithPip />
         <Footer />
         <AudioNotification />
+        <AudioUnlockBanner />
         <DummyAudio />
         <ReactionsOverlay />
       </main>

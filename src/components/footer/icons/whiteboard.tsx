@@ -6,6 +6,7 @@ import { debounce } from 'es-toolkit';
 
 import { store, useAppDispatch, useAppSelector } from '../../../store';
 import { updateIsActiveWhiteboard } from '../../../store/slices/bottomIconsActivitySlice';
+import { addUserNotification } from '../../../store/slices/roomSettingsSlice';
 import sendAPIRequest from '../../../helpers/api/plugNmeetAPI';
 import { WhiteBoardIconSVG } from '../../../assets/Icons/WhiteBoardIconSVG';
 import { participantsSelector } from '../../../store/slices/participantSlice';
@@ -108,17 +109,26 @@ const WhiteboardIcon = () => {
   const toggleWhiteboard = useCallback(() => {
     // prevent toggling whiteboard during screen sharing
     if (store.getState().bottomIconsActivity.isActiveScreenshare) {
+      dispatch(
+        addUserNotification({
+          message: t('footer.notice.stop-screenshare-before-whiteboard', {
+            defaultValue: '请先停止屏幕共享后再开启白板',
+          }),
+          typeOption: 'warning',
+        }),
+      );
       return;
     }
     isLocalAction.current = true;
     dispatch(updateIsActiveWhiteboard(!isActiveWhiteboard));
-  }, [dispatch, isActiveWhiteboard]);
+  }, [dispatch, isActiveWhiteboard, t]);
 
   const tooltipText = isActiveWhiteboard
     ? t('footer.icons.hide-whiteboard')
     : t('footer.icons.show-whiteboard');
 
   return (
+    isAdmin &&
     allowedWhiteboard && (
       <button
         type="button"

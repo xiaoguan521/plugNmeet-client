@@ -1,12 +1,13 @@
 import React, { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { formatDate, getPlainTextSnippet } from '../../utils';
+import { extractImageAttachment, formatDate, getPlainTextSnippet } from '../../utils';
 import { useAppSelector } from '../../../../store';
 import { participantsSelector } from '../../../../store/slices/participantSlice';
 import { selectMessageById } from '../../../../store/slices/chatMessagesSlice';
 import Avatar from './avatar';
 import DeferredMessageActions from './deferredMessageActions';
+import ImageAttachment from './imageAttachment';
 import { AiIconSVG } from '../../../../assets/Icons/AiIconSVG';
 import { NotifyIconSVG } from '../../../../assets/Icons/NotifyIconSVG';
 import { cleanHtmlForChat, isDefaultEnglishWelcomeMessage } from '../../../../helpers/utils';
@@ -155,6 +156,7 @@ export const MyMessage = memo(
   }: IMyMessageProps) => {
     const { t } = useTranslation();
     const isDeleted = !!body.meta?.isDeleted;
+    const imageAttachment = !isDeleted && !markdown ? extractImageAttachment(body.message) : null;
     return (
       <div className="content me w-[calc(100%-36px)] 3xl:w-[calc(100%-48px)] ms-auto relative">
         <div className="name min-h-5 flex items-center text-xs 3xl:text-sm text-Gray-800 dark:text-white font-medium pb-1.5 capitalize justify-between">
@@ -196,6 +198,8 @@ export const MyMessage = memo(
               deletedBy={body.meta?.deletedBy}
               currentUserId={currentUserId}
             />
+          ) : imageAttachment ? (
+            <ImageAttachment attachment={imageAttachment} fallbackHtml={body.message} />
           ) : (
             <div
               dir="auto"
@@ -219,6 +223,7 @@ export const OtherUserMessage = memo(
     );
     const displayName = body.fromName || participantName;
     const isDeleted = !!body.meta?.isDeleted;
+    const imageAttachment = !isDeleted ? extractImageAttachment(body.message) : null;
 
     return (
       <>
@@ -266,6 +271,8 @@ export const OtherUserMessage = memo(
                 deletedBy={body.meta?.deletedBy}
                 currentUserId={currentUserId}
               />
+            ) : imageAttachment ? (
+              <ImageAttachment attachment={imageAttachment} fallbackHtml={body.message} />
             ) : (
               <div
                 dir="auto"

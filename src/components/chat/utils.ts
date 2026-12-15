@@ -139,6 +139,63 @@ export const getPlainTextSnippet = (html: string, maxLen = 120): string => {
 
 const isAttachmentMessage = (msg: ChatMessage): boolean => msg.message.includes(ATTACHMENT_MARKER);
 
+const IMAGE_FILE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|avif)$/i;
+
+export interface IImageAttachment {
+  url: string;
+  fileName: string;
+}
+
+/**
+ * Detects an uploaded image attachment rendered by `publishFileAttachmentToChat`.
+ * Keeps the underlying chat wire format unchanged so history and recorder views stay compatible.
+ */
+export const extractImageAttachment = (rawHtml: string): IImageAttachment | null => {
+  if (!rawHtml || !rawHtml.includes(ATTACHMENT_MARKER)) {
+    return null;
+  }
+  const hrefMatch = /href=["']([^"']+)["']/i.exec(rawHtml);
+  if (!hrefMatch) {
+    return null;
+  }
+  const url = decodeHtmlEntities(hrefMatch[1]).trim();
+  if (!url || !/^(https?:\/\/|\/)/i.test(url)) {
+    return null;
+  }
+
+  let fileName = '';
+  const nameMatch = /<span[^>]*class=["'][^"']*flex-1[^"']*["'][^>]*>([\s\S]*?)<\/span>/i.exec(
+    rawHtml,
+  );
+  if (nameMatch) {
+    fileName = decodeHtmlEntities(nameMatch[1].replace(/<[^>]*>/g, '')).trim();
+  }
+  if (!fileName) {
+    const cleanPath = url.split(/[?#]/)[0];
+    try {
+      fileName = decodeURIComponent(cleanPath.slice(cleanPath.lastIndexOf('/') + 1));
+    } catch {
+      fileName = cleanPath.slice(cleanPath.lastIndexOf('/') + 1);
+    }
+  }
+
+  const cleanUrlPath = url.split(/[?#]/)[0];
+  let decodedPath = cleanUrlPath;
+  try {
+    decodedPath = decodeURIComponent(cleanUrlPath);
+  } catch {
+    // keep raw path
+  }
+  if (!IMAGE_FILE_EXT_RE.test(fileName) && !IMAGE_FILE_EXT_RE.test(decodedPath)) {
+    return null;
+  }
+
+  return {
+    url,
+    fileName: fileName || 'image',
+  };
+};
+
 const isSystemMessage = (msg: ChatMessage): boolean => msg.fromUserId === SYSTEM_SENDER;
 
 const isDeletedMessage = (msg: ChatMessage): boolean => !!msg.meta?.isDeleted;

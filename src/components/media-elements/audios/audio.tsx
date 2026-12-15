@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { RemoteAudioTrack } from 'livekit-client';
 import { throttle } from 'es-toolkit';
 
+import {
+  registerManagedAudio,
+  tryPlayAudioElement,
+} from '../../../helpers/livekit/audioPlaybackManager';
 import { useAppSelector } from '../../../store';
 import { participantsSelector } from '../../../store/slices/participantSlice';
 
@@ -30,19 +34,23 @@ const AudioElm = ({ audioTrack, userId, isLocalUser }: IAudioElmProps) => {
 
   useEffect(() => {
     const el = ref.current;
-    if (el) {
-      audioTrack.attach(el);
-      if (isLocalUser) {
-        audioTrack.setVolume(0);
-      } else if (typeof audioVolume !== 'undefined') {
+    if (!el) {
+      return;
+    }
+    const unregister = registerManagedAudio(el);
+    audioTrack.attach(el);
+    if (isLocalUser) {
+      audioTrack.setVolume(0);
+    } else {
+      if (typeof audioVolume !== 'undefined') {
         audioTrack.setVolume(audioVolume);
       }
+      void tryPlayAudioElement(el);
     }
 
     return () => {
-      if (el) {
-        audioTrack.detach(el);
-      }
+      unregister();
+      audioTrack.detach(el);
     };
     //eslint-disable-next-line
   }, [audioTrack, isLocalUser]);
@@ -63,7 +71,7 @@ const AudioElm = ({ audioTrack, userId, isLocalUser }: IAudioElmProps) => {
     if (!isNatsServerConnected && !isLocalUser) {
       el.pause();
     } else if ((isNatsServerConnected || isLocalUser) && el.paused) {
-      void el.play();
+      void tryPlayAudioElement(el);
     }
   }, [isNatsServerConnected, isLocalUser]);
 

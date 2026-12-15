@@ -21,7 +21,8 @@
   "notifications": {
     "title": "通知",
     "alert-title": "提示",
-    "room-not-active": "此会议室未激活。",
+    "room-not-active": "当前会议已结束或尚未开始，如需继续沟通请联系主持人重新发起会议。",
+    "audio-autoplay-blocked": "浏览器已拦截会议声音，点击此处或页面任意位置即可开启声音",
     "recording-already-running": "录制已在进行中。",
     "recording-not-running": "没有正在进行的录制。",
     "no-recorder-available": "没有可用的录制设备。",
@@ -40,7 +41,7 @@
     "you-have-reject": "您加入会议的请求已被拒绝。",
     "user-info-not-found": "找不到您的用户信息。请尝试重新加入会议。",
     "auth-header-missing": "身份验证失败（缺少标头）。请尝试重新加入会议。",
-    "token-expired": "您的会话已过期。请重新加入会议以继续。",
+    "token-expired": "当前入会链接已过期，请从 OA 重新点击进入或向主持人获取最新链接。",
     "invalid-token": "您的会话无法验证（无效的令牌）。请尝试重新加入会议。",
     "waiting-for-approval": "已通知主持人，您很快就会被准许进入。感谢您的耐心等待！",
     "room-disconnected-title": "已断开连接",
@@ -244,7 +245,11 @@
     "listen-only": "仅收听",
     "token-missing-title": "缺少访问令牌",
     "token-missing-des": "加入需要访问令牌。",
-    "verification-failed-title": "验证失败！",
+    "verification-failed-title": "无法加入会议",
+    "meeting-ended-title": "会议已结束",
+    "token-expired-title": "入会链接已过期",
+    "close-page": "关闭当前页面",
+    "close-tab-manually": "请直接关闭当前浏览器标签页",
     "token-not-valid": "令牌无效。",
     "connecting": "正在连接...",
     "re-connecting": "正在重新连接...",
@@ -379,6 +384,9 @@
     "uploading-file": "正在上传 {{fileName}}",
     "file-upload-success": "文件上传成功。",
     "file-upload-default-error": "上传文件时出错。",
+    "click-to-preview-image": "点击查看大图",
+    "download-file": "下载",
+    "download-original-image": "下载原图",
     "chat-box-placeholder": "在此处发送消息、粘贴图片或拖放文件（换行：Shift + Enter）",
     "message-placeholder": "输入消息",
     "send": "发送",
@@ -536,7 +544,11 @@
       "rtmp-stream-key-required": "需要流密钥。",
       "external-media-player-url-invalid": "URL 无效或不受支持。",
       "external-media-player-starting": "正在准备播放视频，请稍候。",
-      "screenshare-error": "屏幕共享无法启动。"
+      "screenshare-error": "屏幕共享无法启动。",
+      "stop-screenshare-before-whiteboard": "请先停止屏幕共享后再开启白板。",
+      "mic-permission-denied": "麦克风权限被拒绝，请在浏览器地址栏允许访问麦克风后重试。",
+      "mic-not-found": "未检测到可用的麦克风设备，请检查麦克风连接。",
+      "mic-open-failed": "开启麦克风失败，请检查麦克风设备或浏览器权限。"
     },
     "modal": {
       "lock-settings-title": "会议锁定设置",
@@ -1122,5 +1134,11 @@
     "poll-total-responses": "参与人数：{{count}}",
     "poll-total-votes": "共 {{count}} 人投票，总票数：{{votes}}",
     "poll-results-unavailable": "该投票的票数统计不可用。"
+  },
+  "screen-share": {
+    "local-sharing-title": "您正在共享屏幕",
+    "local-sharing-desc": "其他参会者正在观看您的共享画面。已默认隐藏本地回显，以降低电脑占用并避免画面递归掉帧。",
+    "show-local-preview": "查看共享预览",
+    "hide-local-preview": "隐藏预览"
   }
 }
