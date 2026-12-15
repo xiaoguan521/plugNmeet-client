@@ -1,22 +1,17 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import languages, { resolveAvailableLanguageCode } from '../../../helpers/languages';
 import { useAppDispatch, useAppSelector } from '../../../store';
 import {
   updateAllowPlayAudioNotification,
   updateFocusActiveSpeakerWebcam,
-  updateTheme,
 } from '../../../store/slices/roomSettingsSlice';
 import SettingsSwitch from '../../../helpers/ui/settingsSwitch';
-import Dropdown from '../../../helpers/ui/dropdown';
-import { THEME_STORAGE_KEY } from '../../../helpers/hooks/useThemeSettings';
 
 const ApplicationSettings = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
-  const theme = useAppSelector((state) => state.roomSettings.theme);
   const focusActiveSpeakerWebcam = useAppSelector(
     (state) => state.roomSettings.focusActiveSpeakerWebcam,
   );
@@ -24,45 +19,16 @@ const ApplicationSettings = () => {
     (state) => state.roomSettings.allowPlayAudioNotification,
   );
 
-  const toggleTheme = () => {
-    const nextTheme = theme === 'light' ? 'dark' : 'light';
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    } catch {
-      // Ignore storage failures in restricted WebViews.
-    }
-    dispatch(updateTheme(nextTheme));
-  };
-
   const toggleAudioNotification = () => {
     dispatch(updateAllowPlayAudioNotification(!allowPlayAudioNotification));
   };
 
   return (
     <div className="s">
-      <Dropdown
-        label={t('header.room-settings.language')}
-        id="language"
-        value={resolveAvailableLanguageCode(i18n.languages[0] ?? i18n.language)}
-        onChange={(e) => i18n.changeLanguage(e as string)}
-        options={languages.map((l) => {
-          return {
-            value: l.code,
-            text: l.text,
-          };
-        })}
-        direction="horizontal"
-      />
-      <SettingsSwitch
-        label={t('header.room-settings.enable-dark-theme')}
-        enabled={theme === 'dark'}
-        onChange={toggleTheme}
-        customCss="my-4"
-      />
       <SettingsSwitch
         label={t('header.room-settings.focus-active-speaker-webcam')}
         enabled={!!focusActiveSpeakerWebcam}
-        customCss="my-4"
+        customCss="mb-4"
         onChange={() => dispatch(updateFocusActiveSpeakerWebcam(!focusActiveSpeakerWebcam))}
       />
       <SettingsSwitch

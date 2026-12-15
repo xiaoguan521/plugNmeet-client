@@ -9,7 +9,6 @@ import KeyboardShortcuts from './keyboardShortcuts';
 import ExportHub from '../export-hub';
 import VolumeControl from './volumeControl';
 import DurationView from './durationView';
-import DarkThemeSwitcher from './darkThemeSwitcher';
 import HeaderLogo from './headerLogo';
 import { getNatsConn } from '../../helpers/nats';
 import { HeaderMenuIcon } from '../../assets/Icons/HeaderMenuIcon';
@@ -67,7 +66,6 @@ const Header = () => {
         >
           <div className="left relative z-20 flex items-center gap-2 md:gap-2.5 lg:gap-4 shrink-0 justify-start">
             <HeaderLogo />
-            <DarkThemeSwitcher />
           </div>
           <div className="middle flex-1 min-w-0 flex items-center justify-center z-10 order-2 py-0.5 mx-1 sm:mx-2 gap-1.5 sm:gap-2">
             <h2 className="header-title text-xs sm:text-sm 3xl:text-base font-medium text-Gray-950 dark:text-gray-100 leading-tight text-center cursor-text truncate min-w-0">

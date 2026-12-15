@@ -25,10 +25,6 @@
         font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
         font-size: 14px;
       }
-      #pnm-boot-loader.pnm-boot-light {
-        background: #f5f7fa;
-        color: #374151;
-      }
       #pnm-boot-loader .pnm-boot-spin {
         width: 34px;
         height: 34px;
@@ -37,10 +33,6 @@
         border-radius: 50%;
         animation: pnm-boot-rot 0.8s linear infinite;
       }
-      #pnm-boot-loader.pnm-boot-light .pnm-boot-spin {
-        border-color: rgba(17, 24, 39, 0.12);
-        border-top-color: #1677ff;
-      }
       @keyframes pnm-boot-rot {
         to {
           transform: rotate(360deg);
@@ -48,32 +40,12 @@
       }
     </style>
   </head>
-  <body>
+  <body class="dark">
     <div id="plugNmeet-app">
       <div id="pnm-boot-loader" role="status" aria-live="polite">
         <div class="pnm-boot-spin"></div>
         <span>正在进入视频会议...</span>
       </div>
     </div>
-    <script>
-      (function () {
-        var el = document.getElementById('pnm-boot-loader');
-        if (!el) return;
-        var saved = null;
-        try {
-          saved = localStorage.getItem('pnm-theme-preference');
-        } catch (e) {}
-        var disableDark = window.plugNmeetConfig && window.plugNmeetConfig.disableDarkMode;
-        var h = new Date().getHours();
-        var isLight =
-          disableDark || saved === 'light' || (saved !== 'dark' && h >= 7 && h < 19);
-        if (isLight) {
-          el.classList.add('pnm-boot-light');
-          document.body.classList.remove('dark');
-        } else {
-          document.body.classList.add('dark');
-        }
-      })();
-    </script>
   </body>
 </html>

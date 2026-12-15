@@ -1,9 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import LanguageDetector from 'i18next-browser-languagedetector';
 import HttpApi from 'i18next-http-backend';
 import { getConfigValue } from './utils';
-import languages from './languages';
 
 declare const IS_PRODUCTION: boolean;
 declare const BUILD_TIME: number | undefined;
@@ -11,17 +9,13 @@ const assetPath = getConfigValue('staticAssetsPath', '/assets', 'STATIC_ASSETS_P
 const localeVersion = typeof BUILD_TIME !== 'undefined' ? `?v=${BUILD_TIME}` : '';
 
 i18n
-  .use(LanguageDetector)
   .use(initReactI18next)
   .use(HttpApi)
   .init({
     debug: !IS_PRODUCTION,
-    fallbackLng: 'en',
-    // Restrict resolution to locale folders we actually ship. Without this,
-    // mobile browsers reporting region variants (e.g. en-US, de-DE vs de)
-    // leave i18n.languages[0] as the raw variant, which matches no dropdown
-    // option and renders the button blank on first open.
-    supportedLngs: languages.map((l) => l.code),
+    lng: 'zh-CN',
+    fallbackLng: 'zh-CN',
+    supportedLngs: ['zh-CN'],
     interpolation: {
       escapeValue: false, // not needed for react as it escapes by default
     },
