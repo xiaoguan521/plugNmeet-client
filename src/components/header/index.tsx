@@ -1,13 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Menu, MenuButton } from '@headlessui/react';
 import { useTranslation } from 'react-i18next';
 
 import { store, useAppSelector } from '../../store';
 import HeaderMenus from './menus';
-import RoomSettings from './room-settings';
-import KeyboardShortcuts from './keyboardShortcuts';
-import ExportHub from '../export-hub';
 import VolumeControl from './volumeControl';
+
+const RoomSettings = lazy(() => import('./room-settings'));
+const KeyboardShortcuts = lazy(() => import('./keyboardShortcuts'));
+const ExportHub = lazy(() => import('../export-hub'));
 import DurationView from './durationView';
 import HeaderLogo from './headerLogo';
 import { getNatsConn } from '../../helpers/nats';
@@ -27,6 +28,12 @@ const Header = () => {
   const roomTitle = useAppSelector((state) => state.session.currentRoom.metadata?.roomTitle);
   const isActiveRecording = useAppSelector((state) => state.session.isActiveRecording);
   const userDeviceType = useAppSelector((state) => state.session.userDeviceType);
+  const isShowRoomSettingsModal = useAppSelector(
+    (state) => state.roomSettings.isShowRoomSettingsModal,
+  );
+  const isShowKeyboardShortcuts = useAppSelector(
+    (state) => state.roomSettings.isShowKeyboardShortcuts,
+  );
   const isRecorder = store.getState().session.currentUser?.isRecorder;
   const isMobile = userDeviceType === UserDeviceType.MOBILE;
   const { isForcedLandscape, toggleOrientation } = useMobileOrientationToggle();
@@ -143,9 +150,21 @@ const Header = () => {
           title={t('header.menus.alert.confirm')}
           text={modalText}
         />
-        <RoomSettings />
-        <KeyboardShortcuts />
-        <ExportHub show={showExportHub} onClose={() => setShowExportHub(false)} />
+        {isShowRoomSettingsModal && (
+          <Suspense fallback={null}>
+            <RoomSettings />
+          </Suspense>
+        )}
+        {isShowKeyboardShortcuts && (
+          <Suspense fallback={null}>
+            <KeyboardShortcuts />
+          </Suspense>
+        )}
+        {showExportHub && (
+          <Suspense fallback={null}>
+            <ExportHub show={showExportHub} onClose={() => setShowExportHub(false)} />
+          </Suspense>
+        )}
       </>
     )
   );

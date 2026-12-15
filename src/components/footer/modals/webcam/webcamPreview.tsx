@@ -3,10 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { createLocalVideoTrack, LocalVideoTrack } from 'livekit-client';
 
 import { useAppSelector } from '../../../../store';
-import {
-  createVirtualBackgroundProcessor,
-  TwilioBackgroundProcessor,
-} from '../../../../helpers/libs/TwilioTrackProcessor';
+import type { TwilioBackgroundProcessor } from '../../../../helpers/libs/TwilioTrackProcessor';
 import { getWebcamResolution } from '../../../../helpers/utils';
 
 interface WebcamPreviewProps {
@@ -46,6 +43,11 @@ const WebcamPreview = ({ deviceId, resolution: resolutionPreset, onRetry }: Webc
       let processor: TwilioBackgroundProcessor | undefined;
       const resolution = getWebcamResolution(resolutionPreset);
       if (virtualBackground.type !== 'none') {
+        const { createVirtualBackgroundProcessor } =
+          await import('../../../../helpers/libs/TwilioTrackProcessor');
+        if (disposed) {
+          return;
+        }
         processor = createVirtualBackgroundProcessor(virtualBackground);
         resolution.height = 480;
         resolution.width = 640;

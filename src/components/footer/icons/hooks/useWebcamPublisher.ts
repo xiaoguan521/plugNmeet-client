@@ -5,9 +5,8 @@ import { useAppDispatch } from '../../../../store';
 import { getMediaServerConnRoom } from '../../../../helpers/livekit/utils';
 import { getWebcamResolution, sleep } from '../../../../helpers/utils';
 import { updateIsActiveWebcam } from '../../../../store/slices/bottomIconsActivitySlice';
-import {
+import type {
   BackgroundConfig,
-  createVirtualBackgroundProcessor,
   TwilioBackgroundProcessor,
 } from '../../../../helpers/libs/TwilioTrackProcessor';
 
@@ -74,6 +73,8 @@ const useWebcamPublisher = () => {
         if (deviceId !== '') {
           let processor: TwilioBackgroundProcessor | undefined;
           if (virtualBackground && virtualBackground.type !== 'none') {
+            const { createVirtualBackgroundProcessor } =
+              await import('../../../../helpers/libs/TwilioTrackProcessor');
             processor = createVirtualBackgroundProcessor(virtualBackground);
             resolution.height = 480;
             resolution.width = 640;
