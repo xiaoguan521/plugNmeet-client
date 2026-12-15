@@ -11,8 +11,41 @@
     <title>视频会议</title>
     <script src="./assets/config.js"></script>
     <script src="./index.tsx" type="module"></script>
+    <style>
+      #pnm-boot-loader {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #14161a;
+        color: #d1d5db;
+        font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        font-size: 14px;
+      }
+      #pnm-boot-loader .pnm-boot-spin {
+        width: 34px;
+        height: 34px;
+        border: 3px solid rgba(255, 255, 255, 0.14);
+        border-top-color: #1677ff;
+        border-radius: 50%;
+        animation: pnm-boot-rot 0.8s linear infinite;
+      }
+      @keyframes pnm-boot-rot {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="plugNmeet-app"></div>
+    <div id="plugNmeet-app">
+      <div id="pnm-boot-loader" role="status" aria-live="polite">
+        <div class="pnm-boot-spin"></div>
+        <span>正在进入视频会议...</span>
+      </div>
+    </div>
   </body>
 </html>

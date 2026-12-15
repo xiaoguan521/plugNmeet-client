@@ -2,7 +2,6 @@ import {
   GaussianBlurBackgroundProcessor,
   ImageFit,
   VirtualBackgroundProcessor,
-  isSupported,
 } from '@twilio/video-processors';
 import { Track, TrackProcessor, VideoProcessorOptions } from 'livekit-client';
 
@@ -216,31 +215,3 @@ export function createVirtualBackgroundProcessor(
   return new TwilioTrackProcessor(backgroundConfig);
 }
 export type TwilioBackgroundProcessor = TwilioTrackProcessor;
-
-// run during application bootup and cache, so next time it will be faster
-if (isSupported) {
-  (async () => {
-    try {
-      const blur = new GaussianBlurBackgroundProcessor({
-        assetsPath: vbPaths,
-      });
-
-      // create a blank image
-      const blankImage = new Image();
-      blankImage.src =
-        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
-      await blankImage.decode();
-
-      const imageVb = new VirtualBackgroundProcessor({
-        assetsPath: vbPaths,
-        backgroundImage: blankImage,
-      });
-
-      Promise.allSettled([blur.loadModel(), imageVb.loadModel()]).catch((e) => {
-        console.error('Failed to preload Twilio video processor models', e);
-      });
-    } catch (e) {
-      console.error(e);
-    }
-  })();
-}
