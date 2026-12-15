@@ -23,6 +23,8 @@ export default defineConfig({
   build: {
     outDir: '../dist',
     emptyOutDir: false,
+    target: 'chrome100',
+    cssTarget: 'chrome100',
     sourcemap: !isProduction,
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 6000,
