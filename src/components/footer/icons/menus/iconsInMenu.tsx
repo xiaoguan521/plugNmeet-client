@@ -64,6 +64,9 @@ const IconsInMenu = () => {
     dispatch(updateIsActiveWhiteboard(!isActiveWhiteboard));
   }, [dispatch, isActiveWhiteboard, t]);
 
+  const isSharedNotePadActive = useAppSelector(
+    (state) => !!state.session.currentRoom.metadata?.roomFeatures?.sharedNotePadFeatures?.isActive,
+  );
   const isActiveSharedNotePad = useAppSelector(
     (state) => state.bottomIconsActivity.isActiveSharedNotePad,
   );
@@ -153,7 +156,7 @@ const IconsInMenu = () => {
           customClass="md:hidden"
         />
       )}
-      {roomFeatures?.sharedNotePadFeatures?.isActive && (
+      {isSharedNotePadActive && (
         <MenuItemHelper
           onClick={toggleSharedNotePad}
           icon={<SharedNotepadIconSVG classes="" />}
