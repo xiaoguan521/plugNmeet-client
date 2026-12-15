@@ -53,13 +53,12 @@ const MenusIcon = ({ isAdmin }: MenusIconProps) => {
   const roomMeta = useAppSelector((state) => state.session.currentRoom?.metadata);
   const roomFeatures = roomMeta?.roomFeatures;
 
-  const hasAlwaysVisibleMenuItems =
-    isAdmin ||
-    !!roomFeatures?.sharedNotePadFeatures?.isActive ||
+  const hasAlwaysVisibleExtraItems =
     !!roomFeatures?.pollsFeatures?.isActive ||
-    (!!roomFeatures?.breakoutRoomFeatures?.isActive && !roomMeta?.isBreakoutRoom) ||
     !!roomFeatures?.insightsFeatures?.transcriptionFeatures?.isEnabled ||
     !!roomFeatures?.insightsFeatures?.aiFeatures?.aiTextChatFeatures?.isEnabled;
+
+  const hasAlwaysVisibleMenuItems = isAdmin || hasAlwaysVisibleExtraItems;
 
   const isMobileOrTablet = deviceType === 'mobile' || deviceType === 'tablet';
   const hasNarrowScreenShare =
@@ -72,6 +71,14 @@ const MenusIcon = ({ isAdmin }: MenusIconProps) => {
       ? 'flex md:hidden'
       : hasNarrowInvite
         ? 'flex sm:hidden'
+        : 'hidden';
+
+  const adminDividerClass = hasAlwaysVisibleExtraItems
+    ? ''
+    : hasNarrowScreenShare
+      ? 'md:hidden'
+      : hasNarrowInvite
+        ? 'sm:hidden'
         : 'hidden';
 
   return (
@@ -100,8 +107,10 @@ const MenusIcon = ({ isAdmin }: MenusIconProps) => {
                   id="footer-menu"
                 >
                   {isAdmin && <AdminMenus />}
-                  {isAdmin && (
-                    <div className="divider h-px w-full bg-Gray-100 dark:bg-white/10 my-1.5 last-one"></div>
+                  {isAdmin && adminDividerClass !== 'hidden' && (
+                    <div
+                      className={`divider h-px w-full bg-Gray-100 dark:bg-white/10 my-1.5 last-one ${adminDividerClass}`}
+                    ></div>
                   )}
                   <IconsInMenu />
                 </MenuItems>
