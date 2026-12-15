@@ -42,20 +42,21 @@ const WebcamPreview = ({ deviceId, resolution: resolutionPreset, onRetry }: Webc
 
       let processor: TwilioBackgroundProcessor | undefined;
       const resolution = getWebcamResolution(resolutionPreset);
-      if (virtualBackground.type !== 'none') {
-        const { createVirtualBackgroundProcessor } =
-          await import('../../../../helpers/libs/TwilioTrackProcessor');
-        if (disposed) {
-          return;
-        }
-        processor = createVirtualBackgroundProcessor(virtualBackground);
-        resolution.height = 480;
-        resolution.width = 640;
-        resolution.frameRate = 24;
-        resolution.aspectRatio = undefined;
-      }
 
       try {
+        if (virtualBackground.type !== 'none') {
+          const { createVirtualBackgroundProcessor } =
+            await import('../../../../helpers/libs/TwilioTrackProcessor');
+          if (disposed) {
+            return;
+          }
+          processor = createVirtualBackgroundProcessor(virtualBackground);
+          resolution.height = 480;
+          resolution.width = 640;
+          resolution.frameRate = 24;
+          resolution.aspectRatio = undefined;
+        }
+
         const track = await createLocalVideoTrack({
           deviceId,
           resolution,
