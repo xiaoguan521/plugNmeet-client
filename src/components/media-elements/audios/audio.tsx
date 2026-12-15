@@ -37,7 +37,7 @@ const AudioElm = ({ audioTrack, userId, isLocalUser }: IAudioElmProps) => {
     if (!el) {
       return;
     }
-    const unregister = registerManagedAudio(el);
+    const unregister = isLocalUser ? undefined : registerManagedAudio(el);
     audioTrack.attach(el);
     if (isLocalUser) {
       audioTrack.setVolume(0);
@@ -49,7 +49,7 @@ const AudioElm = ({ audioTrack, userId, isLocalUser }: IAudioElmProps) => {
     }
 
     return () => {
-      unregister();
+      unregister?.();
       audioTrack.detach(el);
     };
     //eslint-disable-next-line

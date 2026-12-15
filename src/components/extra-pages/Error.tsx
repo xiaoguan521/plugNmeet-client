@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface IErrorPageProps {
@@ -10,12 +10,24 @@ export interface IErrorPageProps {
 const ErrorPage = ({ title, text, variant = 'error' }: IErrorPageProps) => {
   const { t } = useTranslation();
   const [closeHint, setCloseHint] = useState(false);
+  const closeHintTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isInfo = variant === 'info';
+
+  useEffect(() => {
+    return () => {
+      if (closeHintTimerRef.current !== undefined) {
+        clearTimeout(closeHintTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleCloseWindow = () => {
     window.close();
     // Browsers block window.close() on tabs not opened by script; show a gentle hint if still open.
-    setTimeout(() => setCloseHint(true), 150);
+    if (closeHintTimerRef.current !== undefined) {
+      clearTimeout(closeHintTimerRef.current);
+    }
+    closeHintTimerRef.current = setTimeout(() => setCloseHint(true), 150);
   };
 
   return (

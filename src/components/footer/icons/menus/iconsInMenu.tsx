@@ -49,7 +49,8 @@ const IconsInMenu = () => {
     (state) => state.bottomIconsActivity.isActiveWhiteboard,
   );
   const toggleWhiteboard = useCallback(() => {
-    if (store.getState().bottomIconsActivity.isActiveScreenshare) {
+    const state = store.getState();
+    if (state.bottomIconsActivity.isActiveScreenshare || state.session.screenSharing.isActive) {
       dispatch(
         addUserNotification({
           message: t('footer.notice.stop-screenshare-before-whiteboard', {

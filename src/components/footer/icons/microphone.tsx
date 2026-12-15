@@ -200,11 +200,33 @@ const MicrophoneIcon = () => {
 
       let audioTrack: LocalTrack | undefined;
       let published = false;
+      let effectiveDeviceId = deviceId;
       try {
-        const localTracks = await createLocalTracks({
-          audio: deviceId ? { deviceId } : true,
-          video: false,
-        });
+        let localTracks: LocalTrack[];
+        try {
+          localTracks = await createLocalTracks({
+            audio: effectiveDeviceId ? { deviceId: effectiveDeviceId } : true,
+            video: false,
+          });
+        } catch (captureErr: any) {
+          const capName = captureErr?.name ?? '';
+          // Cached deviceId from sessionStorage may point to an unplugged mic; fall back to default.
+          if (
+            effectiveDeviceId &&
+            (capName === 'OverconstrainedError' ||
+              capName === 'NotFoundError' ||
+              capName === 'DevicesNotFoundError')
+          ) {
+            effectiveDeviceId = undefined;
+            dispatch(updateSelectedAudioDevice(''));
+            localTracks = await createLocalTracks({
+              audio: true,
+              video: false,
+            });
+          } else {
+            throw captureErr;
+          }
+        }
 
         audioTrack = localTracks.find((track) => track.kind === Track.Kind.Audio);
 
@@ -238,7 +260,7 @@ const MicrophoneIcon = () => {
 
           // Populate available audio input devices for the MicMenu switcher.
           const resolvedDeviceId =
-            deviceId || audioTrack.mediaStreamTrack?.getSettings?.().deviceId || '';
+            effectiveDeviceId || audioTrack.mediaStreamTrack?.getSettings?.().deviceId || '';
           if (resolvedDeviceId) {
             dispatch(updateSelectedAudioDevice(resolvedDeviceId));
           }

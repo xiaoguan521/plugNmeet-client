@@ -107,8 +107,9 @@ const WhiteboardIcon = () => {
   }, [canControlWhiteboard, isActiveWhiteboard, debouncedSendRequest]);
 
   const toggleWhiteboard = useCallback(() => {
-    // prevent toggling whiteboard during screen sharing
-    if (store.getState().bottomIconsActivity.isActiveScreenshare) {
+    // prevent toggling whiteboard during screen sharing (local or remote)
+    const state = store.getState();
+    if (state.bottomIconsActivity.isActiveScreenshare || state.session.screenSharing.isActive) {
       dispatch(
         addUserNotification({
           message: t('footer.notice.stop-screenshare-before-whiteboard', {

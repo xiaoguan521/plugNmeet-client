@@ -23,6 +23,24 @@ const ImageAttachment = memo(({ attachment, fallbackHtml }: IImageAttachmentProp
     setPreviewOpen(false);
   }, []);
 
+  const handleThumbLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
+    let parent = e.currentTarget.parentElement;
+    while (parent) {
+      const style = window.getComputedStyle(parent);
+      const isScrollable =
+        (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+        parent.scrollHeight > parent.clientHeight;
+      if (isScrollable) {
+        const distFromBottom = parent.scrollHeight - parent.scrollTop - parent.clientHeight;
+        if (distFromBottom <= 280) {
+          parent.scrollTop = parent.scrollHeight;
+        }
+        break;
+      }
+      parent = parent.parentElement;
+    }
+  }, []);
+
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!previewOpen || !dialog) {
@@ -95,6 +113,7 @@ const ImageAttachment = memo(({ attachment, fallbackHtml }: IImageAttachmentProp
           alt={attachment.fileName}
           loading="lazy"
           decoding="async"
+          onLoad={handleThumbLoad}
           onError={() => setLoadFailed(true)}
           className="block max-w-full max-h-[220px] w-auto h-auto object-contain transition-transform duration-150 group-hover:scale-[1.02]"
         />

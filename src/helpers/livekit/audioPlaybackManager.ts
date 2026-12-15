@@ -43,8 +43,8 @@ function bindGestureUnlock() {
     return;
   }
   gestureBound = true;
-  window.addEventListener('pointerdown', onUserGesture, { capture: true, passive: true });
-  window.addEventListener('touchstart', onUserGesture, { capture: true, passive: true });
+  window.addEventListener('click', onUserGesture, { capture: true, passive: true });
+  window.addEventListener('touchend', onUserGesture, { capture: true, passive: true });
   window.addEventListener('keydown', onUserGesture, { capture: true, passive: true });
 }
 
@@ -53,8 +53,8 @@ function unbindGestureUnlock() {
     return;
   }
   gestureBound = false;
-  window.removeEventListener('pointerdown', onUserGesture, { capture: true });
-  window.removeEventListener('touchstart', onUserGesture, { capture: true });
+  window.removeEventListener('click', onUserGesture, { capture: true });
+  window.removeEventListener('touchend', onUserGesture, { capture: true });
   window.removeEventListener('keydown', onUserGesture, { capture: true });
 }
 
