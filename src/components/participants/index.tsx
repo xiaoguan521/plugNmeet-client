@@ -6,11 +6,9 @@ import ParticipantComponent from './participant';
 import RemoveParticipantAlertModal, {
   IRemoveParticipantAlertModalData,
 } from './removeParticipantAlertModal';
-import RandomPickerModal from './randomPickerModal';
 import InviteParticipantModal from './inviteParticipantModal';
 import { SearchIconSVG } from '../../assets/Icons/SearchIconSVG';
 import { CloseIconSVG } from '../../assets/Icons/CloseIconSVG';
-import { ShuffleIconSVG } from '../../assets/Icons/ShuffleIconSVG';
 import { UserPlusIconSVG } from '../../assets/Icons/UserPlusIconSVG';
 import useMuteAll from '../footer/icons/menus/hooks/useMuteAll';
 
@@ -24,9 +22,7 @@ const ParticipantsComponent = () => {
   const [searchParticipant, setSearchParticipant] = useState<string>('');
   const [removeParticipantData, setRemoveParticipantData] =
     useState<IRemoveParticipantAlertModalData>();
-  const [showRandomPicker, setShowRandomPicker] = useState<boolean>(false);
   const [showInviteModal, setShowInviteModal] = useState<boolean>(false);
-  const [highlightedUserId, setHighlightedUserId] = useState<string>();
   const { muteAllUsers } = useMuteAll();
 
   const { currentUser, currentIsAdmin, currentUserUserId, allowViewOtherUsers, canInvite } =
@@ -76,11 +72,6 @@ const ParticipantsComponent = () => {
     dispatch(setActiveSidePanel(null));
   };
 
-  const closeRandomPicker = useCallback(() => {
-    setShowRandomPicker(false);
-    setHighlightedUserId(undefined);
-  }, []);
-
   const closeInviteModal = useCallback(() => {
     setShowInviteModal(false);
   }, []);
@@ -106,13 +97,13 @@ const ParticipantsComponent = () => {
           key={participant.userId}
           participant={participant}
           isRemoteParticipant={isRemoteParticipant}
-          isHighlighted={participant.userId === highlightedUserId}
+          isHighlighted={false}
           openRemoveParticipantAlert={onOpenRemoveParticipantAlert}
           currentUser={currentUser}
         />
       );
     },
-    [participants, currentUser, highlightedUserId, onOpenRemoveParticipantAlert],
+    [participants, currentUser, onOpenRemoveParticipantAlert],
   );
 
   return (
@@ -133,30 +124,17 @@ const ParticipantsComponent = () => {
               total: participants.length,
             })}
           </p>
-          {(canInvite || currentIsAdmin) && (
+          {canInvite && (
             <div className="shrink-0 ms-auto me-8 md:me-7 flex items-center gap-1.5 md:gap-1">
-              {canInvite && (
-                <button
-                  type="button"
-                  aria-label={t('left-panel.invite.open').toString()}
-                  title={t('left-panel.invite.open').toString()}
-                  className="inline-flex items-center justify-center w-8 h-8 md:w-7 md:h-7 rounded-lg text-Gray-600 dark:text-gray-300 hover:bg-Gray-100 dark:hover:bg-white/10 transition-colors duration-150 cursor-pointer focus-ring"
-                  onClick={() => setShowInviteModal(true)}
-                >
-                  <UserPlusIconSVG />
-                </button>
-              )}
-              {currentIsAdmin && (
-                <button
-                  type="button"
-                  aria-label={t('left-panel.picker.open').toString()}
-                  title={t('left-panel.picker.open').toString()}
-                  className="inline-flex items-center justify-center w-8 h-8 md:w-7 md:h-7 rounded-lg text-Gray-600 dark:text-gray-300 hover:bg-Gray-100 dark:hover:bg-white/10 transition-colors duration-150 cursor-pointer focus-ring"
-                  onClick={() => setShowRandomPicker(true)}
-                >
-                  <ShuffleIconSVG />
-                </button>
-              )}
+              <button
+                type="button"
+                aria-label={t('left-panel.invite.open').toString()}
+                title={t('left-panel.invite.open').toString()}
+                className="inline-flex items-center justify-center w-8 h-8 md:w-7 md:h-7 rounded-lg text-Gray-600 dark:text-gray-300 hover:bg-Gray-100 dark:hover:bg-white/10 transition-colors duration-150 cursor-pointer focus-ring"
+                onClick={() => setShowInviteModal(true)}
+              >
+                <UserPlusIconSVG />
+              </button>
             </div>
           )}
         </div>
@@ -224,14 +202,6 @@ const ParticipantsComponent = () => {
           userId={removeParticipantData.userId}
           removeType={removeParticipantData.removeType}
           closeAlertModal={onCloseAlertModal}
-        />
-      )}
-
-      {currentIsAdmin && showRandomPicker && (
-        <RandomPickerModal
-          excludeUserId={currentUserUserId}
-          onResult={setHighlightedUserId}
-          onClose={closeRandomPicker}
         />
       )}
 

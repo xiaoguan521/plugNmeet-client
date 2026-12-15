@@ -42,6 +42,43 @@ export interface InfoToOpenConn {
   natsSubjects: NatsSubjects;
 }
 
+interface PrefetchedVerifyToken {
+  accessToken: string;
+  promise: Promise<ArrayBuffer>;
+}
+
+const requestVerifyToken = () =>
+  sendAPIRequest(
+    'verifyToken',
+    toBinary(
+      VerifyTokenReqSchema,
+      create(VerifyTokenReqSchema, {
+        isProduction: IS_PRODUCTION,
+      }),
+    ),
+    false,
+    'application/protobuf',
+    'arraybuffer',
+  );
+
+// Kick off verifyToken as soon as the app bundle evaluates so it runs in
+// parallel with i18n locale loading (which suspends <App /> before mount).
+let prefetchedVerifyToken: PrefetchedVerifyToken | null = null;
+if (typeof window !== 'undefined') {
+  const bootToken = getAccessToken();
+  const isInsecureHttp =
+    window.location.protocol === 'http:' && window.location.hostname !== 'localhost';
+  if (bootToken && !isInsecureHttp) {
+    const promise = requestVerifyToken();
+    // Prevent unhandled rejection if verifyToken() is never awaited (e.g. unit tests).
+    promise.catch(() => {});
+    prefetchedVerifyToken = {
+      accessToken: bootToken,
+      promise,
+    };
+  }
+}
+
 export const verifyToken = once(
   async (
     setLoading: Dispatch<SetStateAction<boolean>>,
@@ -67,18 +104,14 @@ export const verifyToken = once(
       return;
     }
 
-    const r = await sendAPIRequest(
-      'verifyToken',
-      toBinary(
-        VerifyTokenReqSchema,
-        create(VerifyTokenReqSchema, {
-          isProduction: IS_PRODUCTION,
-        }),
-      ),
-      false,
-      'application/protobuf',
-      'arraybuffer',
-    );
+    let r: ArrayBuffer;
+    if (prefetchedVerifyToken && prefetchedVerifyToken.accessToken === accessToken) {
+      const pending = prefetchedVerifyToken.promise;
+      prefetchedVerifyToken = null;
+      r = await pending;
+    } else {
+      r = await requestVerifyToken();
+    }
     const res = fromBinary(VerifyTokenResSchema, new Uint8Array(r));
 
     if (

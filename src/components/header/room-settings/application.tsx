@@ -10,6 +10,7 @@ import {
 } from '../../../store/slices/roomSettingsSlice';
 import SettingsSwitch from '../../../helpers/ui/settingsSwitch';
 import Dropdown from '../../../helpers/ui/dropdown';
+import { THEME_STORAGE_KEY } from '../../../helpers/hooks/useThemeSettings';
 
 const ApplicationSettings = () => {
   const { t, i18n } = useTranslation();
@@ -24,7 +25,13 @@ const ApplicationSettings = () => {
   );
 
   const toggleTheme = () => {
-    dispatch(updateTheme(theme === 'light' ? 'dark' : 'light'));
+    const nextTheme = theme === 'light' ? 'dark' : 'light';
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch {
+      // Ignore storage failures in restricted WebViews.
+    }
+    dispatch(updateTheme(nextTheme));
   };
 
   const toggleAudioNotification = () => {

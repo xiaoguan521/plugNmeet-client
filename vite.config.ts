@@ -26,7 +26,7 @@ export default defineConfig({
     sourcemap: !isProduction,
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 6000,
-    cssCodeSplit: false,
+    cssCodeSplit: true,
     rolldownOptions: {
       output: {
         entryFileNames: 'assets/js/main-module.[hash].js',
@@ -76,7 +76,7 @@ function assetFileNames(names: string[]) {
     return 'assets/fonts/[name][extname]';
   }
   if (name.endsWith('.css')) {
-    return 'assets/css/main.[hash][extname]';
+    return 'assets/css/[name].[hash][extname]';
   }
   if (name.endsWith('.ico')) {
     return 'assets/imgs/[name][extname]';
