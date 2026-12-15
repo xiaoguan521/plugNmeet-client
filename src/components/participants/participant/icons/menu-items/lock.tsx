@@ -113,20 +113,6 @@ const LockSettingMenuItem = ({ userId }: ILockSettingMenuItemProps) => {
       unlockText: t('left-panel.menus.items.unlock-screen-sharing'),
     },
     {
-      key: 'whiteboard',
-      isDisplayed: roomFeatures?.whiteboardFeatures?.isAllow,
-      isLocked: lockSettings?.lockWhiteboard,
-      lockText: t('left-panel.menus.items.lock-whiteboard'),
-      unlockText: t('left-panel.menus.items.unlock-whiteboard'),
-    },
-    {
-      key: 'sharedNotepad',
-      isDisplayed: roomFeatures?.sharedNotePadFeatures?.isAllow,
-      isLocked: lockSettings?.lockSharedNotepad,
-      lockText: t('left-panel.menus.items.lock-shared-notepad'),
-      unlockText: t('left-panel.menus.items.unlock-shared-notepad'),
-    },
-    {
       key: 'chat',
       isDisplayed: roomFeatures?.chatFeatures?.isAllow,
       isLocked: lockSettings?.lockChat,
@@ -147,13 +133,6 @@ const LockSettingMenuItem = ({ userId }: ILockSettingMenuItemProps) => {
       isLocked: lockSettings?.lockChatFileShare,
       lockText: t('left-panel.menus.items.lock-send-file'),
       unlockText: t('left-panel.menus.items.unlock-send-file'),
-    },
-    {
-      key: 'reactions',
-      isDisplayed: roomFeatures?.allowReactions !== false,
-      isLocked: lockSettings?.lockReactions,
-      lockText: t('left-panel.menus.items.lock-reaction'),
-      unlockText: t('left-panel.menus.items.unlock-reaction'),
     },
   ];
 

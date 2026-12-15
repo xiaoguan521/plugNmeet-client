@@ -1,19 +1,12 @@
 import { Room, Track } from 'livekit-client';
 import { useHotkeys } from 'react-hotkeys-hook';
-import { useTranslation } from 'react-i18next';
-import {
-  NativeMediaSource,
-  NatsMsgClientToServerEvents,
-  NatsMsgClientToServerSchema,
-} from 'plugnmeet-protocol-js';
-import { create } from '@bufbuild/protobuf';
+import { NativeMediaSource } from 'plugnmeet-protocol-js';
 
 import { store, useAppDispatch } from '../../store';
 import {
   setActiveSidePanel,
   updateIsActiveMicrophone,
   updateIsActiveWebcam,
-  updateIsActiveWhiteboard,
   updateIsMicMuted,
   updateIsWebcamMuted,
   updateShowLockSettingsModal,
@@ -26,7 +19,6 @@ import {
   updateShowRoomSettingsModal,
   updateVirtualBackground,
 } from '../../store/slices/roomSettingsSlice';
-import { getNatsConn } from '../nats';
 import {
   getNativePublisherStatus,
   isHybridMode,
@@ -38,7 +30,6 @@ import {
 
 const useKeyboardShortcuts = (currentRoom?: Room) => {
   const dispatch = useAppDispatch();
-  const { t } = useTranslation();
 
   // muteUnmute start (ctrl+option+m)
   const muteUnmute = (currentRoom: Room) => {
@@ -220,54 +211,6 @@ const useKeyboardShortcuts = (currentRoom?: Room) => {
     const isShowRoomSettingsModal = store.getState().roomSettings.isShowRoomSettingsModal;
     dispatch(updateShowRoomSettingsModal(!isShowRoomSettingsModal));
   });
-
-  // toggle whiteboard (ctrl+alt+w)
-  useHotkeys('ctrl+alt+w', () => {
-    const session = store.getState().session;
-    const isAdmin = !!session.currentUser?.metadata?.isAdmin;
-    const lockWhiteboard = session.currentUser?.metadata?.lockSettings?.lockWhiteboard;
-    const defaultLockWhiteboard =
-      session.currentRoom?.metadata?.defaultLockSettings?.lockWhiteboard;
-    if (!isAdmin && (lockWhiteboard ?? defaultLockWhiteboard)) {
-      return;
-    }
-
-    const bottomIconsActivity = store.getState().bottomIconsActivity;
-    if (bottomIconsActivity.isActiveScreenshare) {
-      return;
-    }
-
-    dispatch(updateIsActiveWhiteboard(!bottomIconsActivity.isActiveWhiteboard));
-  });
-
-  // toggle raise hand (ctrl+alt+r) start
-  const toggleRaiseHand = async (isActiveRaisehand: boolean, currentRoom: Room) => {
-    const conn = getNatsConn();
-    const data = create(NatsMsgClientToServerSchema, {});
-
-    if (!isActiveRaisehand) {
-      data.event = NatsMsgClientToServerEvents.REQ_RAISE_HAND;
-      data.msg = t('footer.notice.has-raised-hand', {
-        user: currentRoom.localParticipant.name,
-      }).toString();
-    } else {
-      data.event = NatsMsgClientToServerEvents.REQ_LOWER_HAND;
-    }
-
-    conn.sendMessageToSystemWorker(data);
-  };
-
-  useHotkeys(
-    'ctrl+alt+r',
-    async () => {
-      if (currentRoom) {
-        const isActiveRaisehand = store.getState().bottomIconsActivity.isActiveRaisehand;
-        await toggleRaiseHand(isActiveRaisehand, currentRoom);
-      }
-    },
-    [currentRoom],
-  );
-  // toggle raise hand (ctrl+alt+r) end
 };
 
 export default useKeyboardShortcuts;

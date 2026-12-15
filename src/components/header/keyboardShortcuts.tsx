@@ -101,27 +101,11 @@ const KeyboardShortcuts = () => {
             </td>
           </tr>
           <tr>
-            <td className="ps-2 border-b border-e border-slate-700 text-xs sm:text-sm md:text-base">
+            <td className="ps-2 border-e border-slate-700 text-xs sm:text-sm md:text-base">
               ctrl + alt/option + s
             </td>
-            <td className="ps-2 border-b border-slate-700 text-xs sm:text-sm md:text-base">
-              {t('header.keyboard-shortcuts.show-hide-settings')}
-            </td>
-          </tr>
-          <tr>
-            <td className="ps-2 border-b border-e border-slate-700 text-xs sm:text-sm md:text-base">
-              ctrl + alt/option + w
-            </td>
-            <td className="ps-2 border-b border-slate-700 text-xs sm:text-sm md:text-base">
-              {t('header.keyboard-shortcuts.show-hide-whiteboard')}
-            </td>
-          </tr>
-          <tr>
-            <td className="ps-2 border-e border-slate-700 text-xs sm:text-sm md:text-base">
-              ctrl + alt/option + r
-            </td>
             <td className="ps-2 border-slate-700 text-xs sm:text-sm md:text-base">
-              {t('header.keyboard-shortcuts.show-hide-hand')}
+              {t('header.keyboard-shortcuts.show-hide-settings')}
             </td>
           </tr>
         </tbody>

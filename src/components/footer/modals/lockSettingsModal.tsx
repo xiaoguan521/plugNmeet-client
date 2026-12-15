@@ -94,21 +94,6 @@ const LockSettingsModal = () => {
       service: 'screenShare',
     },
     {
-      label: t('footer.modal.lock-whiteboard'),
-      checked: roomLockSettings?.lockWhiteboard ?? false,
-      service: 'whiteboard',
-    },
-    {
-      label: t('footer.modal.lock-shared-notepad'),
-      checked: roomLockSettings?.lockSharedNotepad ?? false,
-      service: 'sharedNotepad',
-    },
-    {
-      label: t('footer.modal.lock-reactions'),
-      checked: roomLockSettings?.lockReactions ?? false,
-      service: 'reactions',
-    },
-    {
       label: t('footer.modal.lock-chat'),
       checked: roomLockSettings?.lockChat ?? false,
       service: 'chat',
