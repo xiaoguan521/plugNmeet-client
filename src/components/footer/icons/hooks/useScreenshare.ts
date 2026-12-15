@@ -147,7 +147,24 @@ const useScreenshare = (): UseScreenshareReturn => {
           option.resolution = { ...preset.resolution };
         }
 
-        const localTracks = await createLocalScreenTracks(option);
+        let localTracks;
+        try {
+          localTracks = await createLocalScreenTracks(option);
+        } catch (captureErr: any) {
+          const errName = captureErr?.name ?? '';
+          const isUserCancel =
+            errName === 'NotAllowedError' ||
+            errName === 'PermissionDeniedError' ||
+            errName === 'AbortError';
+          if (isUserCancel || !option.audio) {
+            throw captureErr;
+          }
+          // Fallback to video-only screen share (e.g. Electron on macOS/Linux or unsupported loopback audio).
+          localTracks = await createLocalScreenTracks({
+            ...option,
+            audio: false,
+          });
+        }
         for (let i = 0; i < localTracks.length; i++) {
           const track = localTracks[i];
           if (track.kind === Track.Kind.Video) {
@@ -182,7 +199,7 @@ const useScreenshare = (): UseScreenshareReturn => {
     } catch (e: any) {
       console.error('screenshare error', e);
       const name = e?.name ?? '';
-      if (name !== 'NotAllowedError' && name !== 'PermissionDeniedError') {
+      if (name !== 'NotAllowedError' && name !== 'PermissionDeniedError' && name !== 'AbortError') {
         dispatch(
           addUserNotification({
             message: t('footer.notice.screenshare-error'),
