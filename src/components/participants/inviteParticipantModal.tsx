@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 
 import Modal from '../../helpers/ui/modal';
+import UserAvatar from '../../helpers/ui/userAvatar';
 import { SearchIconSVG } from '../../assets/Icons/SearchIconSVG';
 import { PopupCloseSVGIcon } from '../../assets/Icons/PopupCloseSVGIcon';
 import { isDefaultEnglishRoomTitle } from '../../helpers/utils';
 import { store, useAppDispatch, useAppSelector } from '../../store';
-import { participantsSelector } from '../../store/slices/participantSlice';
+import { mergeResolvedAvatars, participantsSelector } from '../../store/slices/participantSlice';
 import { addUserNotification } from '../../store/slices/roomSettingsSlice';
 import {
   buildInRoomIdSet,
@@ -262,6 +263,15 @@ const InviteParticipantModal = ({ onClose }: IInviteParticipantModalProps) => {
           if (!normalizedKeyword) {
             orgCacheRef.current.set(cacheKey, result);
           }
+          const avatarBatch: Record<string, string> = {};
+          for (const u of result.users) {
+            if (u.avatar) {
+              avatarBatch[u.user_id] = u.avatar;
+            }
+          }
+          if (Object.keys(avatarBatch).length > 0) {
+            dispatch(mergeResolvedAvatars(avatarBatch));
+          }
           setCandidates(result.users);
           setDepartments(normalizedKeyword ? [] : result.departments);
         }
@@ -283,7 +293,7 @@ const InviteParticipantModal = ({ onClose }: IInviteParticipantModalProps) => {
         }
       }
     },
-    [inviteContext, config, t],
+    [inviteContext, config, t, dispatch],
   );
 
   useEffect(() => {
@@ -538,8 +548,14 @@ const InviteParticipantModal = ({ onClose }: IInviteParticipantModalProps) => {
                 {selectedList.map((user) => (
                   <span
                     key={user.user_id}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-Blue/10 text-Blue2-600 dark:bg-Blue/20 dark:text-blue-200"
+                    className="inline-flex items-center gap-1.5 ps-1 pe-2 py-0.5 rounded-full text-xs font-medium bg-Blue/10 text-Blue2-600 dark:bg-Blue/20 dark:text-blue-200"
                   >
+                    <UserAvatar
+                      src={user.avatar}
+                      name={user.name}
+                      seed={user.user_id}
+                      className="w-5 h-5 rounded-full text-[10px]"
+                    />
                     <span className="max-w-[160px] truncate">{user.name}</span>
                     <button
                       type="button"
@@ -667,10 +683,16 @@ const InviteParticipantModal = ({ onClose }: IInviteParticipantModalProps) => {
                           >
                             <input
                               type="checkbox"
-                              className="w-5 h-5 sm:w-4 sm:h-4 rounded border-Gray-300 accent-Blue cursor-pointer disabled:cursor-not-allowed"
+                              className="w-5 h-5 sm:w-4 sm:h-4 rounded border-Gray-300 accent-Blue cursor-pointer disabled:cursor-not-allowed shrink-0"
                               checked={checked}
                               disabled={alreadyInRoom || isSubmitting}
                               onChange={() => toggleCandidate(candidate)}
+                            />
+                            <UserAvatar
+                              src={candidate.avatar}
+                              name={candidate.name}
+                              seed={candidate.user_id}
+                              className="w-9 h-9 rounded-full text-xs"
                             />
                             <div className="min-w-0 flex-1">
                               <p className="text-sm font-medium text-Gray-950 dark:text-white truncate">

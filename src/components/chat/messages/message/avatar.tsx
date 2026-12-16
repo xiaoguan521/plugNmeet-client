@@ -1,8 +1,11 @@
 import React from 'react';
 
-import { participantsSelector } from '../../../../store/slices/participantSlice';
-import { generateAvatarInitial } from '../../../../helpers/utils';
-import { store } from '../../../../store';
+import { useAppSelector } from '../../../../store';
+import {
+  participantsSelector,
+  selectParticipantAvatar,
+} from '../../../../store/slices/participantSlice';
+import UserAvatar from '../../../../helpers/ui/userAvatar';
 
 interface IAvatarProps {
   userId: string;
@@ -10,21 +13,24 @@ interface IAvatarProps {
 }
 
 const Avatar = ({ userId, name }: IAvatarProps) => {
-  const participant = participantsSelector.selectById(store.getState(), userId);
-  const initials = generateAvatarInitial(name);
+  const avatarSrc = useAppSelector((state) => {
+    const participant = participantsSelector.selectById(state, userId);
+    return selectParticipantAvatar(
+      state,
+      userId,
+      participant?.metadata?.exUserId,
+      participant?.metadata?.profilePic,
+    );
+  });
 
   return (
-    <div className="thumb h-7 3xl:h-9 w-7 3xl:w-9 rounded-lg 3xl:rounded-xl bg-[#069] text-xs 3xl:text-base font-medium text-white flex items-center justify-center overflow-hidden">
-      {participant && participant.metadata.profilePic ? (
-        <img
-          src={participant.metadata.profilePic}
-          alt={name}
-          className="w-full h-full object-cover"
-        />
-      ) : (
-        initials
-      )}
-    </div>
+    <UserAvatar
+      src={avatarSrc}
+      name={name}
+      seed={userId || name}
+      className="thumb h-7 3xl:h-9 w-7 3xl:w-9 rounded-lg 3xl:rounded-xl text-xs 3xl:text-base"
+      fallbackBgClassName="bg-[#069]"
+    />
   );
 };
 

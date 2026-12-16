@@ -7,9 +7,16 @@ export interface IInviteParticipantsConfig {
   searchUsersUrl: string;
   inviteUsersUrl: string;
   shareInfoUrl?: string;
+  avatarsUrl?: string;
   authHeaderName: string;
   authTokenPrefix: string;
   useMock: boolean;
+}
+
+export interface IAvatarLookupUser {
+  user_id: string;
+  ex_user_id?: string;
+  name: string;
 }
 
 export interface IMeetingShareInfo {
@@ -68,6 +75,7 @@ const DEFAULT_CONFIG: IInviteParticipantsConfig = {
   searchUsersUrl: '',
   inviteUsersUrl: '',
   shareInfoUrl: '/ext/client/meeting/share-info',
+  avatarsUrl: '/ext/client/org/avatars',
   authHeaderName: 'Authorization',
   authTokenPrefix: 'Bearer ',
   useMock: false,
@@ -121,6 +129,10 @@ export function getInviteParticipantsConfig(): IInviteParticipantsConfig {
       typeof raw.shareInfoUrl === 'string' && raw.shareInfoUrl.trim()
         ? raw.shareInfoUrl.trim()
         : DEFAULT_CONFIG.shareInfoUrl,
+    avatarsUrl:
+      typeof raw.avatarsUrl === 'string' && raw.avatarsUrl.trim()
+        ? raw.avatarsUrl.trim()
+        : DEFAULT_CONFIG.avatarsUrl,
     authHeaderName:
       typeof raw.authHeaderName === 'string'
         ? raw.authHeaderName.trim()
@@ -200,11 +212,13 @@ function normalizeCandidates(payload: unknown): IInviteCandidate[] {
     if (!userId || !name) {
       continue;
     }
+    const rawAvatar = rec.avatar ?? rec.headphoto ?? rec.profile_pic ?? rec.profilePic;
+    const avatar = typeof rawAvatar === 'string' && rawAvatar.trim() ? rawAvatar.trim() : undefined;
     result.push({
       user_id: userId,
       name,
       department: typeof rec.department === 'string' ? rec.department : undefined,
-      avatar: typeof rec.avatar === 'string' ? rec.avatar : undefined,
+      avatar,
     });
   }
   return result;
@@ -382,10 +396,11 @@ export async function submitInviteParticipants(
       room_sid: context.roomSid,
       room_title: context.roomTitle,
       inviter: context.inviter,
-      invitees: invitees.map(({ user_id, name, department }) => ({
+      invitees: invitees.map(({ user_id, name, department, avatar }) => ({
         user_id,
         name,
         ...(department ? { department } : {}),
+        ...(avatar ? { avatar } : {}),
       })),
     }),
   });
@@ -406,6 +421,53 @@ export async function submitInviteParticipants(
     status: true,
     msg: typeof data?.msg === 'string' ? data.msg : undefined,
   };
+}
+
+export async function fetchParticipantAvatars(
+  users: IAvatarLookupUser[],
+  token: string,
+  signal?: AbortSignal,
+  config: IInviteParticipantsConfig = getInviteParticipantsConfig(),
+): Promise<Record<string, string>> {
+  if (!users.length || !token || config.useMock) {
+    return {};
+  }
+
+  let endpoint = config.avatarsUrl || '/ext/client/org/avatars';
+  if (!config.avatarsUrl && config.searchUsersUrl) {
+    endpoint = config.searchUsersUrl.replace(/\/tree(?:\?.*)?$/, '/avatars');
+  }
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...buildAuthHeaders(config, token),
+    },
+    body: JSON.stringify({ users }),
+    signal,
+  });
+
+  if (!res.ok) {
+    return {};
+  }
+
+  const payload = (await res.json()) as {
+    status?: boolean;
+    avatars?: Record<string, unknown>;
+  };
+  if (!payload?.status || !payload.avatars || typeof payload.avatars !== 'object') {
+    return {};
+  }
+
+  const result: Record<string, string> = {};
+  for (const [uid, val] of Object.entries(payload.avatars)) {
+    if (typeof val === 'string' && val.trim()) {
+      result[uid] = val.trim();
+    }
+  }
+  return result;
 }
 
 export async function fetchMeetingShareInfo(

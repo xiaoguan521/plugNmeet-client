@@ -6,7 +6,13 @@ import VideoElm from './videoElm';
 import PinWebcam from './pinWebcam';
 import MicStatus from './micStatus';
 import ConnectionStatus from './connectionStatus';
-import { sleep, generateAvatarInitial } from '../../../../helpers/utils';
+import { sleep } from '../../../../helpers/utils';
+import UserAvatar from '../../../../helpers/ui/userAvatar';
+import { useAppSelector } from '../../../../store';
+import {
+  participantsSelector,
+  selectParticipantAvatar,
+} from '../../../../store/slices/participantSlice';
 import Participant from './participant';
 
 export interface IVideoComponentProps {
@@ -30,6 +36,10 @@ const VideoComponent = ({
 }: IVideoComponentProps) => {
   const { t } = useTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const avatarSrc = useAppSelector((state) => {
+    const p = participantsSelector.selectById(state, userId);
+    return selectParticipantAvatar(state, userId, p?.metadata?.exUserId, p?.metadata?.profilePic);
+  });
 
   const fullScreen = async () => {
     if (!document.fullscreenElement) {
@@ -61,9 +71,12 @@ const VideoComponent = ({
             <VideoElm track={track} ref={videoRef} mirrored={isLocal} />
           ) : (
             <div className="camera-muted-fallback relative w-full h-full flex items-center justify-center bg-black">
-              <span className="avatar-initial font-bold text-white select-none">
-                {generateAvatarInitial(name)}
-              </span>
+              <UserAvatar
+                src={avatarSrc}
+                name={name}
+                seed={userId || name}
+                className="avatar-initial w-16 h-16 rounded-full font-bold text-xl"
+              />
               {showPausedNotice && (
                 <span className="absolute top-2 inset-x-0 text-center text-[10px] font-medium text-amber-400">
                   {t('notifications.video-paused')}

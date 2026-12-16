@@ -21,6 +21,7 @@ import MainView from './mainView';
 import PollsComponent from '../polls';
 import ChatComponent from '../chat';
 import ParticipantsComponent from '../participants';
+import { useParticipantAvatars } from '../participants/useParticipantAvatars';
 import RoomsPanel from '../breakout-room/roomsPanel';
 import SidePanel from './sidePanel';
 import { PipProvider } from '../pip/pipProvider';
@@ -47,6 +48,8 @@ const MainArea = () => {
 
   const isNatsServerConnected = useAppSelector((state) => state.roomSettings.isNatsServerConnected);
   const natsPrevioulyState = useRef<boolean>(isNatsServerConnected);
+
+  useParticipantAvatars();
 
   const extendedViewPreference = useRef<boolean>(false);
 

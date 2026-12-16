@@ -1,4 +1,4 @@
-import { createEntityAdapter, createSelector, createSlice } from '@reduxjs/toolkit';
+import { createEntityAdapter, createSelector, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { isEqual } from 'es-toolkit';
 
 import { RootState } from '..';
@@ -11,11 +11,22 @@ const participantAdapter = createEntityAdapter({
 
 const participantsSlice = createSlice({
   name: 'participants',
-  initialState: participantAdapter.getInitialState(),
+  initialState: participantAdapter.getInitialState({
+    resolvedAvatars: {} as Record<string, string>,
+  }),
   reducers: {
     addParticipant: participantAdapter.addOne,
     removeParticipant: participantAdapter.removeOne,
     updateParticipant: participantAdapter.updateOne,
+    mergeResolvedAvatars: (state, action: PayloadAction<Record<string, string>>) => {
+      for (const [uid, avatar] of Object.entries(action.payload)) {
+        const cleanId = uid.trim();
+        const cleanAvatar = typeof avatar === 'string' ? avatar.trim() : '';
+        if (cleanId && cleanAvatar && state.resolvedAvatars[cleanId] !== cleanAvatar) {
+          state.resolvedAvatars[cleanId] = cleanAvatar;
+        }
+      }
+    },
   },
 });
 
@@ -23,7 +34,29 @@ export const participantsSelector = participantAdapter.getSelectors(
   (state: RootState) => state.participants,
 );
 
-export const { addParticipant, removeParticipant, updateParticipant } = participantsSlice.actions;
+export const selectResolvedAvatars = (state: RootState) => state.participants.resolvedAvatars;
+
+export const selectParticipantAvatar = (
+  state: RootState,
+  userId?: string,
+  exUserId?: string,
+  profilePic?: string,
+): string | undefined => {
+  if (profilePic && profilePic.trim()) {
+    return profilePic.trim();
+  }
+  const map = state.participants.resolvedAvatars;
+  if (userId && map[userId]) {
+    return map[userId];
+  }
+  if (exUserId && map[exUserId]) {
+    return map[exUserId];
+  }
+  return undefined;
+};
+
+export const { addParticipant, removeParticipant, updateParticipant, mergeResolvedAvatars } =
+  participantsSlice.actions;
 export default participantsSlice.reducer;
 
 export const selectWaitingParticipants = createSelector(
@@ -68,8 +101,8 @@ export const selectWhiteboardParticipants = createSelector(
 );
 
 const selectParticipantsForListDisplay = createSelector(
-  [participantsSelector.selectAll],
-  (participants) =>
+  [participantsSelector.selectAll, selectResolvedAvatars],
+  (participants, resolvedAvatars) =>
     participants.map(
       (p) =>
         ({
@@ -77,7 +110,10 @@ const selectParticipantsForListDisplay = createSelector(
           name: p.name,
           isAdmin: p.metadata.isAdmin,
           waitForApproval: p.metadata.waitForApproval,
-          profilePic: p.metadata.profilePic,
+          profilePic:
+            p.metadata.profilePic ||
+            resolvedAvatars[p.userId] ||
+            (p.metadata.exUserId ? resolvedAvatars[p.metadata.exUserId] : undefined),
         }) as IVisibleParticipantInfo,
     ),
   {

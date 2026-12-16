@@ -12,6 +12,7 @@ import {
   buildInRoomIdSet,
   canInviteParticipants,
   fetchInviteOrgTree,
+  fetchParticipantAvatars,
   getInviteParticipantsConfig,
   IInviteContext,
   IInviteParticipantsConfig,
@@ -84,6 +85,7 @@ describe('getInviteParticipantsConfig & canInviteParticipants', () => {
       searchUsersUrl: 'https://oa.example.com/users',
       inviteUsersUrl: 'https://oa.example.com/invite',
       shareInfoUrl: '/ext/client/meeting/share-info',
+      avatarsUrl: '/ext/client/org/avatars',
       authHeaderName: 'X-Auth',
       authTokenPrefix: '',
       useMock: true,
@@ -327,5 +329,92 @@ describe('submitInviteParticipants', () => {
       cfg,
     );
     expect(res).toEqual({ status: false, msg: '无权限邀请' });
+  });
+
+  it('forwards invitee avatar and normalizes headphoto field', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: true,
+            users: [
+              {
+                user_id: '3354',
+                name: '刘启宏',
+                headphoto: ' https://img.example.com/3354.jpg ',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+
+    const cfg: IInviteParticipantsConfig = {
+      enabled: true,
+      adminOnly: false,
+      searchUsersUrl: 'https://oa.example.com/ext/client/org/tree',
+      inviteUsersUrl: 'https://oa.example.com/ext/client/meeting/invite',
+      authHeaderName: 'Authorization',
+      authTokenPrefix: 'Bearer ',
+      useMock: false,
+    };
+
+    const tree = await fetchInviteOrgTree({ keyword: '刘启宏' }, baseContext, undefined, cfg);
+    expect(tree.users[0]?.avatar).toBe('https://img.example.com/3354.jpg');
+
+    await submitInviteParticipants(tree.users, baseContext, cfg);
+    const [, inviteInit] = fetchSpy.mock.calls[1];
+    expect(JSON.parse(String(inviteInit?.body)).invitees).toEqual([
+      { user_id: '3354', name: '刘启宏', avatar: 'https://img.example.com/3354.jpg' },
+    ]);
+  });
+});
+
+describe('fetchParticipantAvatars', () => {
+  it('posts lookup batch to avatars endpoint and returns trimmed map', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: true,
+          avatars: {
+            '4616': ' https://img.example.com/4616.jpg ',
+            '5000': '   ',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const cfg: IInviteParticipantsConfig = {
+      enabled: true,
+      adminOnly: false,
+      searchUsersUrl: '/ext/client/org/tree',
+      inviteUsersUrl: '/ext/client/meeting/invite',
+      avatarsUrl: '/ext/client/org/avatars',
+      authHeaderName: 'Authorization',
+      authTokenPrefix: 'Bearer ',
+      useMock: false,
+    };
+
+    const map = await fetchParticipantAvatars(
+      [{ user_id: '4616', name: '刘晓晨' }],
+      'pnm-jwt-token',
+      undefined,
+      cfg,
+    );
+    expect(map).toEqual({ '4616': 'https://img.example.com/4616.jpg' });
+    const [reqUrl, reqInit] = fetchSpy.mock.calls[0];
+    expect(reqUrl).toBe('/ext/client/org/avatars');
+    expect(reqInit?.method).toBe('POST');
+    expect((reqInit?.headers as Record<string, string> | undefined)?.Authorization).toBe(
+      'Bearer pnm-jwt-token',
+    );
   });
 });

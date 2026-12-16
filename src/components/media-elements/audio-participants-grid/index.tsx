@@ -3,29 +3,15 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 
 import { store, useAppSelector } from '../../../store';
-import { participantsSelector } from '../../../store/slices/participantSlice';
+import {
+  participantsSelector,
+  selectParticipantAvatar,
+} from '../../../store/slices/participantSlice';
 import { selectIsSpeakingByUserId } from '../../../store/slices/activeSpeakersSlice';
-import { generateAvatarInitial } from '../../../helpers/utils';
+import UserAvatar from '../../../helpers/ui/userAvatar';
 import { IParticipant } from '../../../store/slices/interfaces/participant';
 import { Microphone } from '../../../assets/Icons/Microphone';
 import { MicrophoneOff } from '../../../assets/Icons/MicrophoneOff';
-
-const AVATAR_BG_CLASSES = [
-  'bg-[#006EFF]',
-  'bg-[#3B82F6]',
-  'bg-[#0D9488]',
-  'bg-[#6366F1]',
-  'bg-[#D97706]',
-  'bg-[#E11D48]',
-];
-
-function getAvatarBgClass(seed: string): string {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-  }
-  return AVATAR_BG_CLASSES[Math.abs(hash) % AVATAR_BG_CLASSES.length];
-}
 
 interface IAudioParticipantCardProps {
   participant: IParticipant;
@@ -40,11 +26,16 @@ const AudioParticipantCard = React.memo(
 
     const isAdmin = !!participant.metadata?.isAdmin;
     const isRaisedHand = !!participant.metadata?.raisedHand?.isRaised;
-    const profilePic = participant.metadata?.profilePic;
+    const profilePic = useAppSelector((state) =>
+      selectParticipantAvatar(
+        state,
+        participant.userId,
+        participant.metadata?.exUserId,
+        participant.metadata?.profilePic,
+      ),
+    );
     const hasAudio = participant.audioTracks > 0;
     const isMuted = !hasAudio || participant.isMuted;
-    const initials = generateAvatarInitial(participant.name);
-    const avatarBg = getAvatarBgClass(participant.userId || participant.name);
 
     return (
       <div
@@ -66,22 +57,18 @@ const AudioParticipantCard = React.memo(
         )}
 
         {/* Center avatar */}
-        <div
+        <UserAvatar
+          src={profilePic}
+          name={participant.name}
+          seed={participant.userId || participant.name}
           className={clsx(
-            'rounded-full flex items-center justify-center text-white font-semibold overflow-hidden shadow-md transition-transform duration-150',
+            'rounded-full font-semibold shadow-md transition-transform duration-150',
             isSingle
               ? 'w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 text-2xl sm:text-3xl md:text-4xl'
               : 'w-11 h-11 sm:w-14 sm:h-14 md:w-16 md:h-16 text-base sm:text-xl md:text-2xl',
-            !profilePic && avatarBg,
             isSpeaking && 'scale-105 ring-4 ring-[#28C76F]/30',
           )}
-        >
-          {profilePic ? (
-            <img src={profilePic} alt={participant.name} className="w-full h-full object-cover" />
-          ) : (
-            initials
-          )}
-        </div>
+        />
 
         {/* Bottom-left Tencent Meeting style name pill */}
         <div className="absolute bottom-1.5 start-1.5 sm:bottom-2.5 sm:start-2.5 max-w-[calc(100%-12px)] sm:max-w-[calc(100%-16px)] flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md bg-black/55 backdrop-blur-xs text-white text-[11px] sm:text-xs">
