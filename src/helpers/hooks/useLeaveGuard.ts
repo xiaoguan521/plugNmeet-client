@@ -2,9 +2,14 @@ import { useEffect } from 'react';
 
 let bypassLeaveGuard = false;
 
-interface DesktopBridgeWindow extends Window {
+interface HostBridgeWindow extends Window {
   __PNM_ELECTRON_SDK__?: boolean;
+  __PNM_MOBILE_SDK__?: boolean;
   __PNM_ALLOW_WINDOW_CLOSE__?: boolean;
+  PnmNative?: {
+    postMessage: (msg: string) => void;
+    closeMeeting?: () => void;
+  };
 }
 
 /**
@@ -17,18 +22,29 @@ export const suppressLeaveGuard = () => {
 };
 
 /**
- * Mark the window as safe to close and close it immediately when running inside
- * the PlugNmeet Electron SDK popup window.
+ * Mark the window as safe to close and close/notify the native host when running
+ * inside the PlugNmeet Electron SDK popup window or Mobile SDK (Android/iOS/HarmonyOS).
  */
 export const requestCloseDesktopMeetingWindow = () => {
   suppressLeaveGuard();
   if (typeof window === 'undefined') {
     return;
   }
-  const win = window as DesktopBridgeWindow;
+  const win = window as HostBridgeWindow;
   win.__PNM_ALLOW_WINDOW_CLOSE__ = true;
   if (win.__PNM_ELECTRON_SDK__) {
     window.close();
+    return;
+  }
+  if (win.__PNM_MOBILE_SDK__) {
+    if (typeof win.PnmNative?.closeMeeting === 'function') {
+      win.PnmNative.closeMeeting();
+    } else if (typeof win.webkit?.messageHandlers?.pnmCloseMeeting?.postMessage === 'function') {
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin
+      win.webkit.messageHandlers.pnmCloseMeeting.postMessage('close');
+    } else {
+      window.close();
+    }
   }
 };
 
@@ -38,7 +54,7 @@ export const requestCloseDesktopMeetingWindow = () => {
 export const resetLeaveGuardSuppression = () => {
   bypassLeaveGuard = false;
   if (typeof window !== 'undefined') {
-    delete (window as DesktopBridgeWindow).__PNM_ALLOW_WINDOW_CLOSE__;
+    delete (window as HostBridgeWindow).__PNM_ALLOW_WINDOW_CLOSE__;
   }
 };
 
