@@ -17,6 +17,7 @@ import {
   IInviteContext,
   IInviteParticipantsConfig,
   MOCK_INVITE_CANDIDATES,
+  notifyHostVoluntaryLeave,
   searchInviteCandidates,
   submitInviteParticipants,
 } from '../inviteService';
@@ -86,6 +87,7 @@ describe('getInviteParticipantsConfig & canInviteParticipants', () => {
       inviteUsersUrl: 'https://oa.example.com/invite',
       shareInfoUrl: '/ext/client/meeting/share-info',
       avatarsUrl: '/ext/client/org/avatars',
+      hostLeftUrl: '/ext/client/meeting/host-left',
       authHeaderName: 'X-Auth',
       authTokenPrefix: '',
       useMock: true,
@@ -434,5 +436,38 @@ describe('fetchParticipantAvatars', () => {
     await expect(
       fetchParticipantAvatars([{ user_id: '4616', name: '刘晓晨' }], 'tok', undefined, derived),
     ).rejects.toThrow('HTTP 502');
+  });
+});
+
+describe('notifyHostVoluntaryLeave', () => {
+  it('posts to /ext/client/meeting/host-left with Bearer token and swallows errors', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: true }), { status: 200 }))
+      .mockRejectedValueOnce(new Error('network offline'));
+
+    const cfg: IInviteParticipantsConfig = {
+      enabled: true,
+      adminOnly: false,
+      searchUsersUrl: '/ext/client/org/tree',
+      inviteUsersUrl: '/ext/client/meeting/invite',
+      hostLeftUrl: '/ext/client/meeting/host-left',
+      authHeaderName: 'Authorization',
+      authTokenPrefix: 'Bearer ',
+      useMock: false,
+    };
+
+    await notifyHostVoluntaryLeave('host-jwt-tok', cfg);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [reqUrl, reqInit] = fetchSpy.mock.calls[0];
+    expect(reqUrl).toBe('/ext/client/meeting/host-left');
+    expect(reqInit?.method).toBe('POST');
+    expect(reqInit?.keepalive).toBe(true);
+    expect((reqInit?.headers as Record<string, string> | undefined)?.Authorization).toBe(
+      'Bearer host-jwt-tok',
+    );
+
+    // Network error must be swallowed without throwing
+    await expect(notifyHostVoluntaryLeave('host-jwt-tok', cfg)).resolves.toBeUndefined();
   });
 });

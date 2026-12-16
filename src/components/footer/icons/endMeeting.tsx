@@ -10,6 +10,7 @@ import { store, useAppSelector } from '../../../store';
 import sendAPIRequest from '../../../helpers/api/plugNmeetAPI';
 import { getNatsConn } from '../../../helpers/nats';
 import { requestCloseDesktopMeetingWindow } from '../../../helpers/hooks/useLeaveGuard';
+import { notifyHostVoluntaryLeave } from '../../participants/inviteService';
 import Modal from '../../../helpers/ui/modal';
 import ConfirmationModal from '../../../helpers/ui/confirmationModal';
 import { EndMeetingIconSVG } from '../../../assets/Icons/EndMeetingIconSVG';
@@ -48,6 +49,10 @@ const EndMeetingButton = () => {
     }
     setIsBusy(true);
     try {
+      const session = store.getState().session;
+      if (isAdmin && !session.currentUser?.isRecorder && session.token) {
+        await notifyHostVoluntaryLeave(session.token);
+      }
       await conn.endSession('notifications.user-logged-out');
     } finally {
       setIsBusy(false);
@@ -55,7 +60,7 @@ const EndMeetingButton = () => {
       requestCloseDesktopMeetingWindow();
     }
     // oxlint-disable-next-line react/memo-dependencies
-  }, [isBusy, conn]);
+  }, [isBusy, isAdmin, conn]);
 
   const handleEndMeeting = useCallback(async () => {
     if (isBusy) {

@@ -8,6 +8,7 @@ export interface IInviteParticipantsConfig {
   inviteUsersUrl: string;
   shareInfoUrl?: string;
   avatarsUrl?: string;
+  hostLeftUrl?: string;
   authHeaderName: string;
   authTokenPrefix: string;
   useMock: boolean;
@@ -76,6 +77,7 @@ const DEFAULT_CONFIG: IInviteParticipantsConfig = {
   inviteUsersUrl: '',
   shareInfoUrl: '/ext/client/meeting/share-info',
   avatarsUrl: '/ext/client/org/avatars',
+  hostLeftUrl: '/ext/client/meeting/host-left',
   authHeaderName: 'Authorization',
   authTokenPrefix: 'Bearer ',
   useMock: false,
@@ -138,6 +140,10 @@ export function getInviteParticipantsConfig(): IInviteParticipantsConfig {
         ? raw.shareInfoUrl.trim()
         : DEFAULT_CONFIG.shareInfoUrl,
     avatarsUrl: explicitAvatarsUrl || derivedAvatarsUrl || DEFAULT_CONFIG.avatarsUrl,
+    hostLeftUrl:
+      typeof raw.hostLeftUrl === 'string' && raw.hostLeftUrl.trim()
+        ? raw.hostLeftUrl.trim()
+        : DEFAULT_CONFIG.hostLeftUrl,
     authHeaderName:
       typeof raw.authHeaderName === 'string'
         ? raw.authHeaderName.trim()
@@ -531,6 +537,48 @@ export async function fetchMeetingShareInfo(
     share_path: sharePath,
     share_url: shareUrl,
   };
+}
+
+/**
+ * Best-effort notification to OA extension service that the host voluntarily
+ * clicked "Leave meeting" (without ending the room for everyone), so the host
+ * can immediately start a new meeting without being rejoined into the old one.
+ * Bounded by an 800ms timeout and never throws or blocks session teardown.
+ */
+export async function notifyHostVoluntaryLeave(
+  token: string,
+  config: IInviteParticipantsConfig = getInviteParticipantsConfig(),
+): Promise<void> {
+  if (!token || config.useMock || typeof fetch !== 'function') {
+    return;
+  }
+
+  const endpoint = config.hostLeftUrl || '/ext/client/meeting/host-left';
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
+  const timer =
+    controller !== undefined
+      ? setTimeout(() => {
+          controller.abort();
+        }, 800)
+      : undefined;
+
+  try {
+    await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        ...buildAuthHeaders(config, token),
+      },
+      keepalive: true,
+      signal: controller?.signal,
+    });
+  } catch {
+    // Ignore network / timeout errors so leaving a meeting is never blocked.
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
 }
 
 export async function copyTextToClipboard(text: string): Promise<boolean> {

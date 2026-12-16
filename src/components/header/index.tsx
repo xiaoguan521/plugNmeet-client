@@ -13,6 +13,7 @@ import DurationView from './durationView';
 import HeaderLogo from './headerLogo';
 import { getNatsConn } from '../../helpers/nats';
 import { requestCloseDesktopMeetingWindow } from '../../helpers/hooks/useLeaveGuard';
+import { notifyHostVoluntaryLeave } from '../participants/inviteService';
 import { HeaderMenuIcon } from '../../assets/Icons/HeaderMenuIcon';
 import UserNotifications from '../user-notifications';
 import ConnectionStatus from './connectionStatus';
@@ -56,6 +57,14 @@ const Header = () => {
 
   const handleLogout = useCallback(() => {
     const confirm = async () => {
+      const session = store.getState().session;
+      if (
+        session.currentUser?.metadata?.isAdmin &&
+        !session.currentUser?.isRecorder &&
+        session.token
+      ) {
+        await notifyHostVoluntaryLeave(session.token);
+      }
       const conn = getNatsConn();
       await conn.endSession('notifications.user-logged-out');
       requestCloseDesktopMeetingWindow();
