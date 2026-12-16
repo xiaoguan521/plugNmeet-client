@@ -12,6 +12,7 @@ const ExportHub = lazy(() => import('../export-hub'));
 import DurationView from './durationView';
 import HeaderLogo from './headerLogo';
 import { getNatsConn } from '../../helpers/nats';
+import { requestCloseDesktopMeetingWindow } from '../../helpers/hooks/useLeaveGuard';
 import { HeaderMenuIcon } from '../../assets/Icons/HeaderMenuIcon';
 import UserNotifications from '../user-notifications';
 import ConnectionStatus from './connectionStatus';
@@ -57,6 +58,7 @@ const Header = () => {
     const confirm = async () => {
       const conn = getNatsConn();
       await conn.endSession('notifications.user-logged-out');
+      requestCloseDesktopMeetingWindow();
     };
     setModalText(t('header.menus.alert.logout'));
     setOnConfirm(() => confirm);

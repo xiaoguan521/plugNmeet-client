@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
@@ -9,6 +9,7 @@ import RadioOptions from '../../../helpers/ui/radioOptions';
 import { store, useAppSelector } from '../../../store';
 import sendAPIRequest from '../../../helpers/api/plugNmeetAPI';
 import { getNatsConn } from '../../../helpers/nats';
+import { requestCloseDesktopMeetingWindow } from '../../../helpers/hooks/useLeaveGuard';
 import Modal from '../../../helpers/ui/modal';
 import ConfirmationModal from '../../../helpers/ui/confirmationModal';
 import { EndMeetingIconSVG } from '../../../assets/Icons/EndMeetingIconSVG';
@@ -30,7 +31,7 @@ const EndMeetingButton = () => {
     };
   }, []);
 
-  function open() {
+  const open = useCallback(() => {
     if (isAdmin) {
       setAlertText(t('header.menus.alert.end').toString());
     } else {
@@ -39,16 +40,20 @@ const EndMeetingButton = () => {
 
     setSelectedAction('end');
     setIsOpen(true);
-  }
+  }, [isAdmin, t]);
 
   const handleLeave = useCallback(async () => {
     if (isBusy) {
       return;
     }
     setIsBusy(true);
-    await conn.endSession('notifications.user-logged-out');
-    setIsBusy(false);
-    setIsOpen(false);
+    try {
+      await conn.endSession('notifications.user-logged-out');
+    } finally {
+      setIsBusy(false);
+      setIsOpen(false);
+      requestCloseDesktopMeetingWindow();
+    }
   }, [isBusy, conn]);
 
   const handleEndMeeting = useCallback(async () => {
@@ -61,35 +66,57 @@ const EndMeetingButton = () => {
       type: 'info',
     });
 
-    const body = create(RoomEndAPIReqSchema, {
-      roomId: roomId,
-    });
-    const r = await sendAPIRequest(
-      'endRoom',
-      toBinary(RoomEndAPIReqSchema, body),
-      false,
-      'application/protobuf',
-      'arraybuffer',
-    );
-    const res = fromBinary(CommonResponseSchema, new Uint8Array(r));
-    if (!res.status) {
-      toast.update(id, {
-        render: t(res.msg),
-        type: 'error',
-        isLoading: false,
-        autoClose: 3000,
+    try {
+      const body = create(RoomEndAPIReqSchema, {
+        roomId: roomId,
       });
-    } else {
-      toast.dismiss(id);
+      const r = await sendAPIRequest(
+        'endRoom',
+        toBinary(RoomEndAPIReqSchema, body),
+        false,
+        'application/protobuf',
+        'arraybuffer',
+      );
+      const res = fromBinary(CommonResponseSchema, new Uint8Array(r));
+      if (!res.status) {
+        toast.update(id, {
+          render: t(res.msg),
+          type: 'error',
+          isLoading: false,
+          autoClose: 3000,
+        });
+      } else {
+        toast.dismiss(id);
+        setIsOpen(false);
+        await conn.endSession('notifications.room-ended');
+        requestCloseDesktopMeetingWindow();
+      }
+    } finally {
+      setIsBusy(false);
     }
-
-    setIsBusy(false);
-    setIsOpen(false);
-  }, [isBusy, roomId, t]);
+  }, [isBusy, roomId, conn, t]);
 
   const isBreakoutRoom = useAppSelector(
     (state) => !!state.session.currentRoom.metadata?.isBreakoutRoom,
   );
+
+  // Allow Electron SDK window close button ("×") to trigger this built-in Leave/End modal
+  // instead of a raw browser unload prompt that skips endRoom / endSession cleanup.
+  useEffect(() => {
+    if (isBreakoutRoom) {
+      return;
+    }
+    const handleDesktopCloseRequest = (event: Event) => {
+      event.preventDefault();
+      if (!isBusy) {
+        open();
+      }
+    };
+    window.addEventListener('pnm:request-close', handleDesktopCloseRequest);
+    return () => {
+      window.removeEventListener('pnm:request-close', handleDesktopCloseRequest);
+    };
+  }, [isBreakoutRoom, isBusy, open]);
 
   if (isBreakoutRoom) {
     return null;

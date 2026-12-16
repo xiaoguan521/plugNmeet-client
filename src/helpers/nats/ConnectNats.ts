@@ -257,21 +257,37 @@ export default class ConnectNats {
   }
 
   public openConn = async () => {
-    try {
-      this._nc = await wsconnect({
-        name: `plugnmeet-client-${this._roomId}_${this._userId}`,
-        servers: this._natsWSUrls,
-        authenticator: tokenAuthenticator(() => this._token),
-        inboxPrefix: `_INBOX.${this._roomId}.${this._userId}`,
-        pingInterval: PING_INTERVAL,
-        noEcho: true,
-      });
-      this.messageQueue.setNc(this._nc);
+    const maxAttempts = 3;
+    let lastError: unknown;
 
-      console.info(`connected ${this._nc.getServer()}`);
-    } catch (e) {
-      console.error(e);
-      this.setErrorStatus(i18n.t('notifications.nats-error-title'), formatNatsError(e));
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        this._nc = await wsconnect({
+          name: `plugnmeet-client-${this._roomId}_${this._userId}`,
+          servers: this._natsWSUrls,
+          authenticator: tokenAuthenticator(() => this._token),
+          inboxPrefix: `_INBOX.${this._roomId}.${this._userId}`,
+          pingInterval: PING_INTERVAL,
+          timeout: 10_000,
+          noEcho: true,
+        });
+        this.messageQueue.setNc(this._nc);
+        lastError = undefined;
+
+        console.info(`connected ${this._nc.getServer()}`);
+        break;
+      } catch (e) {
+        lastError = e;
+        console.warn(`NATS wsconnect attempt ${attempt}/${maxAttempts} failed`, e);
+        if (attempt < maxAttempts) {
+          await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+        }
+      }
+    }
+
+    if (lastError || !this._nc) {
+      console.error(lastError);
+      this.setErrorStatus(i18n.t('notifications.nats-error-title'), formatNatsError(lastError));
       return;
     }
 
