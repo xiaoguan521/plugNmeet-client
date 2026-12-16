@@ -28,6 +28,12 @@ const AudioElements = () => {
     }
     const elms: Array<ReactElement> = [];
     for (const [userId, participant] of audioSubscribers) {
+      // Never render an <audio> element for the local user (including Hybrid native-twin tracks):
+      // on iOS Safari/WKWebView HTMLAudioElement.volume is read-only, so setVolume(0) cannot mute it
+      // and playing own RemoteAudioTrack causes an infinite echo loop.
+      if (localUserId && userId === localUserId) {
+        continue;
+      }
       for (const track of participant.audioTrackPublications.values()) {
         if (track.audioTrack && track.audioTrack instanceof RemoteAudioTrack) {
           elms.push(

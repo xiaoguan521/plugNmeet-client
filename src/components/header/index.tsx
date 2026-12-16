@@ -25,6 +25,7 @@ import { UserDeviceType } from '../../store/slices/interfaces/session';
 import { useMobileOrientationToggle } from '../../helpers/hooks/useMobileOrientation';
 import { RotateScreenIconSVG } from '../../assets/Icons/RotateScreenIconSVG';
 import { isDefaultEnglishRoomTitle } from '../../helpers/utils';
+import NativeHeaderControls from './nativeControls';
 
 const Header = () => {
   const roomTitle = useAppSelector((state) => state.session.currentRoom.metadata?.roomTitle);
@@ -99,6 +100,7 @@ const Header = () => {
           <div className="right flex items-center justify-end relative shrink-0 gap-1 z-30 order-3">
             <BackToMainBtn />
             <DurationView />
+            <NativeHeaderControls />
             {isMobile && (
               <button
                 type="button"

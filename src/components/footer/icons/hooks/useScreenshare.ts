@@ -4,6 +4,7 @@ import { createLocalScreenTracks, ScreenShareCaptureOptions, Track } from 'livek
 import { NativeMediaSource } from 'plugnmeet-protocol-js';
 
 import { store, useAppDispatch, useAppSelector } from '../../../../store';
+import { participantsSelector } from '../../../../store/slices/participantSlice';
 import { updateIsActiveScreenshare } from '../../../../store/slices/bottomIconsActivitySlice';
 import { updateScreenSharing } from '../../../../store/slices/sessionSlice';
 import { getScreenSharePreset } from '../../../../helpers/utils';
@@ -35,16 +36,27 @@ const useScreenshare = (): UseScreenshareReturn => {
   const currentRoom = getMediaServerConnRoom();
   const { t } = useTranslation();
 
-  const { isAdmin, isScreenShareAllowed, isMobileOrTablet, showTooltip } = useMemo(() => {
+  const { allowScreenShare, isMobileOrTablet, showTooltip } = useMemo(() => {
     const session = store.getState().session;
     const deviceType = session.userDeviceType;
     return {
-      isAdmin: !!session.currentUser?.metadata?.isAdmin,
-      isScreenShareAllowed: !!session.currentRoom.metadata?.roomFeatures?.allowScreenShare,
+      allowScreenShare: !!session.currentRoom.metadata?.roomFeatures?.allowScreenShare,
       isMobileOrTablet: deviceType === 'mobile' || deviceType === 'tablet',
       showTooltip: deviceType === 'desktop',
     };
   }, []);
+
+  const currentUserId = useAppSelector((state) => state.session.currentUser?.userId);
+  const isAdmin = useAppSelector((state) => !!state.session.currentUser?.metadata?.isAdmin);
+  const isPresenter = useAppSelector((state) => {
+    const participantPresenter = currentUserId
+      ? participantsSelector.selectById(state, currentUserId)?.metadata?.isPresenter
+      : undefined;
+    return !!(participantPresenter ?? state.session.currentUser?.metadata?.isPresenter);
+  });
+
+  const hasSharePermission = isAdmin || isPresenter;
+  const isScreenShareAllowed = allowScreenShare && hasSharePermission;
 
   const isActiveScreenshare = useAppSelector(
     (state) => state.bottomIconsActivity.isActiveScreenshare,
@@ -57,7 +69,10 @@ const useScreenshare = (): UseScreenshareReturn => {
   const hybrid = isHybridMode();
   const { available: nativeAvailable } = useNativePublisherStatus();
 
-  const isLocked = useMemo(() => !!(isScreenshareLock && !isAdmin), [isAdmin, isScreenshareLock]);
+  const isLocked = useMemo(
+    () => !!(isScreenshareLock && !hasSharePermission),
+    [hasSharePermission, isScreenshareLock],
+  );
 
   const endScreenShare = useCallback(async () => {
     if (hybrid) {
@@ -86,14 +101,14 @@ const useScreenshare = (): UseScreenshareReturn => {
     }
   }, [hybrid, isActiveScreenshare, dispatch, currentRoom]);
 
-  // for change in lock setting
-  // NOTE: native lock handled in useHybridLockForwarder (nativeBridge/hooks.ts)
+  // Stop active screen sharing immediately when locked or when presenter permission is revoked.
+  // NOTE: native lock/revocation is also handled in useHybridLockForwarder (nativeBridge/hooks.ts)
   useEffect(() => {
-    if (isLocked) {
+    if ((isLocked || !hasSharePermission) && isActiveScreenshare) {
       void endScreenShare();
     }
     //eslint-disable-next-line
-  }, [isLocked]);
+  }, [isLocked, hasSharePermission, isActiveScreenshare]);
 
   // for special case when user cancels sharing from browser directly
   useEffect(() => {
@@ -105,7 +120,18 @@ const useScreenshare = (): UseScreenshareReturn => {
   }, [sessionScreenSharing]);
 
   const toggleScreenShare = useCallback(async () => {
-    if (isLocked || isPublishing) {
+    if (isLocked || !hasSharePermission || isPublishing) {
+      return;
+    }
+
+    // Enforce single active screen share across both Web and Hybrid (iOS/Android/Electron)
+    if (!isActiveScreenshare && sessionScreenSharing.isActive) {
+      dispatch(
+        addUserNotification({
+          message: t('footer.notice.already-active-screen-sharing'),
+          typeOption: 'error',
+        }),
+      );
       return;
     }
 
@@ -123,16 +149,6 @@ const useScreenshare = (): UseScreenshareReturn => {
 
     try {
       if (!isActiveScreenshare) {
-        if (sessionScreenSharing.isActive) {
-          dispatch(
-            addUserNotification({
-              message: t('footer.notice.already-active-screen-sharing'),
-              typeOption: 'error',
-            }),
-          );
-          return;
-        }
-
         if (!currentRoom) {
           return;
         }
@@ -212,6 +228,7 @@ const useScreenshare = (): UseScreenshareReturn => {
     }
   }, [
     isLocked,
+    hasSharePermission,
     hybrid,
     nativeAvailable,
     isActiveScreenshare,

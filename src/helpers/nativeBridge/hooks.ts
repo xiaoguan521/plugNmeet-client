@@ -2,6 +2,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { NativeMediaSource } from 'plugnmeet-protocol-js';
 
 import { store, useAppSelector } from '../../store';
+import { participantsSelector } from '../../store/slices/participantSlice';
 import {
   getNativePublisherStatus,
   subscribeNativePublisherStatus,
@@ -24,30 +25,33 @@ export const useHybridLockForwarder = (): void => {
   // defaultLockSettings only matter at initialization time, so read them once.
   // Runtime changes must not retroactively affect already-joined users, who may
   // have individual lock overrides.
-  const { defaultLockMic, defaultLockWebcam, defaultLockScreenshare } = useMemo(() => {
+  const { defaultLockMic, defaultLockWebcam } = useMemo(() => {
     const defaultLockSettings = store.getState().session.currentRoom?.metadata?.defaultLockSettings;
     return {
       defaultLockMic: !!defaultLockSettings?.lockMicrophone,
       defaultLockWebcam: !!defaultLockSettings?.lockWebcam,
-      defaultLockScreenshare: !!defaultLockSettings?.lockScreenSharing,
     };
   }, []);
 
+  const currentUserId = useAppSelector((state) => state.session.currentUser?.userId);
   const isAdmin = useAppSelector((state) => !!state.session.currentUser?.metadata?.isAdmin);
+  const isPresenter = useAppSelector((state) => {
+    const participantPresenter = currentUserId
+      ? participantsSelector.selectById(state, currentUserId)?.metadata?.isPresenter
+      : undefined;
+    return !!(participantPresenter ?? state.session.currentUser?.metadata?.isPresenter);
+  });
   const isMicLock = useAppSelector(
     (state) => state.session.currentUser?.metadata?.lockSettings?.lockMicrophone,
   );
   const isWebcamLock = useAppSelector(
     (state) => state.session.currentUser?.metadata?.lockSettings?.lockWebcam,
   );
-  const isScreenshareLock = useAppSelector(
-    (state) => state.session.currentUser?.metadata?.lockSettings?.lockScreenSharing,
-  );
 
-  // Resolve effective lock
+  // Resolve effective lock (screen sharing is restricted to admin or presenter)
   const micLocked = !isAdmin && (isMicLock ?? defaultLockMic);
   const webcamLocked = !isAdmin && (isWebcamLock ?? defaultLockWebcam);
-  const screenshareLocked = !isAdmin && (isScreenshareLock ?? defaultLockScreenshare);
+  const screenshareDisallowed = !(isAdmin || isPresenter);
 
   useEffect(() => {
     if (!isHybridMode()) return;
@@ -61,6 +65,6 @@ export const useHybridLockForwarder = (): void => {
 
   useEffect(() => {
     if (!isHybridMode()) return;
-    if (screenshareLocked) unpublishNativeMedia(NativeMediaSource.SCREENSHARE);
-  }, [screenshareLocked]);
+    if (screenshareDisallowed) unpublishNativeMedia(NativeMediaSource.SCREENSHARE);
+  }, [screenshareDisallowed]);
 };

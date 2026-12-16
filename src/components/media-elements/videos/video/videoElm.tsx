@@ -111,6 +111,8 @@ const VideoElm = forwardRef<HTMLVideoElement, IVideoElmProps>(({ track, mirrored
       <video
         className="camera-video rounded-2xl"
         ref={ref}
+        playsInline
+        poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
         style={{
           objectFit: videoFit,
           transform: mirrored ? 'scaleX(-1)' : undefined,

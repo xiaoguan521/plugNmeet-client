@@ -40,6 +40,7 @@ const AudioElm = ({ audioTrack, userId, isLocalUser }: IAudioElmProps) => {
     const unregister = isLocalUser ? undefined : registerManagedAudio(el);
     audioTrack.attach(el);
     if (isLocalUser) {
+      el.muted = true;
       audioTrack.setVolume(0);
     } else {
       if (typeof audioVolume !== 'undefined') {
@@ -77,7 +78,7 @@ const AudioElm = ({ audioTrack, userId, isLocalUser }: IAudioElmProps) => {
 
   return (
     <div style={{ display: 'none' }}>
-      <audio autoPlay ref={ref} />
+      <audio autoPlay muted={isLocalUser} ref={ref} />
     </div>
   );
 };
