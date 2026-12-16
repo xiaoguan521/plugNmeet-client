@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useVirtual from 'react-cool-virtual';
 
@@ -76,14 +76,6 @@ const ParticipantsComponent = () => {
     setShowInviteModal(false);
   }, []);
 
-  const closeBtnRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      closeBtnRef.current?.focus();
-    }, 350);
-    return () => clearTimeout(timer);
-  }, []);
-
   const renderParticipant = useCallback(
     (index: number) => {
       if (!participants.length || typeof participants[index] === 'undefined') {
@@ -109,7 +101,6 @@ const ParticipantsComponent = () => {
   return (
     <div className="side-panel-bg-color relative z-10 w-full bg-Gray-25 dark:bg-dark-primary border-s border-Gray-200 dark:border-white/10 h-full flex flex-col">
       <button
-        ref={closeBtnRef}
         type="button"
         aria-label={t('close').toString()}
         className="absolute z-50 end-3 3xl:end-5 top-0 h-10 inline-flex items-center justify-center text-Gray-600 dark:text-gray-300 hover:text-Gray-950 dark:hover:text-white cursor-pointer focus-ring"

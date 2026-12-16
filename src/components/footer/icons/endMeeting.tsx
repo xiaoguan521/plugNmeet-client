@@ -54,6 +54,7 @@ const EndMeetingButton = () => {
       setIsOpen(false);
       requestCloseDesktopMeetingWindow();
     }
+    // oxlint-disable-next-line react/memo-dependencies
   }, [isBusy, conn]);
 
   const handleEndMeeting = useCallback(async () => {
@@ -94,6 +95,7 @@ const EndMeetingButton = () => {
     } finally {
       setIsBusy(false);
     }
+    // oxlint-disable-next-line react/memo-dependencies
   }, [isBusy, roomId, conn, t]);
 
   const isBreakoutRoom = useAppSelector(
