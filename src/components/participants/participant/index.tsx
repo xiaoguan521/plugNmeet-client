@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useContext } from 'react';
 import clsx from 'clsx';
 
 import Avatar from './avatar';
@@ -15,7 +15,29 @@ import ConnectionQualityIcon from './icons/connectionQuality';
 
 import { ICurrentUser } from '../../../store/slices/interfaces/session';
 import { IVisibleParticipantInfo } from '../../../store/slices/interfaces/participant';
-import { store } from '../../../store';
+import { store, useAppSelector } from '../../../store';
+import { MobileContext } from '../../mobile-meeting/context';
+
+function MobileStatus({ person, own }: { person: IVisibleParticipantInfo; own: boolean }) {
+  const meeting = useContext(MobileContext)!;
+  const speaking = useAppSelector((s) => s.activeSpeakers.entities[person.userId]?.isSpeaking);
+  const member = useAppSelector((s) => s.participants.entities[person.userId]);
+  const sharing = useAppSelector((s) => s.session.screenSharing.sharedBy === person.userId);
+  const muted = own ? meeting.devices.muted : !member?.audioTracks || member.isMuted;
+  return (
+    <small>
+      {[
+        person.isAdmin && '主持人',
+        !person.isAdmin && member?.metadata?.isPresenter && '主讲人',
+        sharing && '共享中',
+        muted ? '已静音' : speaking ? '发言中' : '已开麦',
+        own && (meeting.devices.videoOn ? '视频开' : '视频关'),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    </small>
+  );
+}
 
 interface IParticipantComponentProps {
   participant: IVisibleParticipantInfo;
@@ -37,6 +59,7 @@ const ParticipantComponent = ({
       openRemoveParticipantAlert(participant.name, user_id, type);
     }
   };
+  const mobile = useContext(MobileContext);
   const currentUserIsAdmin = !!store.getState().session.currentUser?.metadata?.isAdmin;
 
   return (
@@ -48,10 +71,17 @@ const ParticipantComponent = ({
     >
       <div className="left flex items-center gap-1.5 3xl:gap-[10px]">
         <Avatar participant={participant} />
-        <ParticipantName
-          name={participant.name}
-          isCurrentUser={currentUser?.userId === participant.userId}
-        />
+        {mobile ? (
+          <div className="mm-participant">
+            <ParticipantName name={participant.name} isCurrentUser={!isRemoteParticipant} />
+            <MobileStatus person={participant} own={!isRemoteParticipant} />
+          </div>
+        ) : (
+          <ParticipantName
+            name={participant.name}
+            isCurrentUser={currentUser?.userId === participant.userId}
+          />
+        )}
       </div>
       <div className="right flex-auto flex items-center justify-end ms-2">
         <div className="icon-group flex items-center justify-center gap-1">
@@ -59,9 +89,11 @@ const ParticipantComponent = ({
           <RaiseHandIcon userId={participant.userId} />
           <VisibilityIcon userId={participant.userId} />
           <PresenterIcon userId={participant.userId} />
-          <WebcamIcon userId={participant.userId} />
+          {(!mobile || isRemoteParticipant) && <WebcamIcon userId={participant.userId} />}
           <ScreenShareIcon userId={participant.userId} />
-          <MicIcon userId={participant.userId} isRemoteParticipant={isRemoteParticipant} />
+          {(!mobile || isRemoteParticipant) && (
+            <MicIcon userId={participant.userId} isRemoteParticipant={isRemoteParticipant} />
+          )}
           {currentUser?.userId !== participant.userId && (
             <MenuIcon
               userId={participant.userId}

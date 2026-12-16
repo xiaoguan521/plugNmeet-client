@@ -36,7 +36,7 @@ export interface IConnectLivekit extends EventEmitter {
   registerExistingTracksForParticipant(participant: RemoteParticipant): void;
   registerAllExistingTracks(): void;
   addScreenShareTrack(userId: string, track: LocalTrackPublication | RemoteTrackPublication): void;
-  removeScreenShareTrack(userId: string): void;
+  removeScreenShareTrack(userId: string, audioSid?: string): void;
   getVideoSubscriberParticipant(
     userId: string,
   ): Participant | LocalParticipant | RemoteParticipant | undefined;

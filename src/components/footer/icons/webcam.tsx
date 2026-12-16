@@ -14,6 +14,7 @@ import WebcamMenu from './webcam-menu';
 import ShareWebcamModal from '../modals/webcam';
 import {
   addVideoDevices,
+  addUserNotification,
   updateSelectedVideoDevice,
 } from '../../../store/slices/roomSettingsSlice';
 import { getInputMediaDevices, sleep } from '../../../helpers/utils';
@@ -35,7 +36,9 @@ import {
   useNativePublisherStatus,
 } from '../../../helpers/nativeBridge';
 
-const WebcamIcon = () => {
+import { MediaButton } from '../../mobile-meeting/controls';
+
+const WebcamIcon = ({ mobile = false }: { mobile?: boolean }) => {
   const dispatch = useAppDispatch();
   const currentRoom = getMediaServerConnRoom();
   const { t } = useTranslation();
@@ -109,7 +112,7 @@ const WebcamIcon = () => {
 
   // this is required during changing webcam device
   useEffect(() => {
-    if (!selectedVideoDevice || !isActiveWebcam || !currentRoom) {
+    if (mobile || !selectedVideoDevice || !isActiveWebcam || !currentRoom) {
       return;
     }
 
@@ -122,19 +125,20 @@ const WebcamIcon = () => {
     } else {
       // virtual background stream will be handled by its own hook
     }
-  }, [selectedVideoDevice, isActiveWebcam, currentRoom, virtualBackground.type]);
+  }, [mobile, selectedVideoDevice, isActiveWebcam, currentRoom, virtualBackground.type]);
 
   const onSelectedDevice = useCallback(
     async (deviceId: string) => {
       dispatch(updateSelectedVideoDevice(deviceId));
-      dispatch(updateIsActiveWebcam(true));
-      await publishNewTrack(deviceId, undefined, virtualBackground);
+      if (!mobile) dispatch(updateIsActiveWebcam(true));
+      await publishNewTrack(deviceId, undefined, virtualBackground, mobile);
     },
-    [dispatch, publishNewTrack, virtualBackground],
+    [dispatch, publishNewTrack, virtualBackground, mobile],
   );
 
   // only for initial if device was selected in landing page.
   useEffect(() => {
+    if (mobile) return;
     let deviceId = selectedVideoDevice;
     if (selectedVideoDevice === '' && knownVideoDevices.length === 0) {
       // the slice doesn't restore this device from storage on init
@@ -188,7 +192,7 @@ const WebcamIcon = () => {
     }
 
     if (!isActiveWebcam) {
-      if (selectedVideoDevice !== '') {
+      if (mobile || selectedVideoDevice !== '') {
         await onSelectedDevice(selectedVideoDevice);
       } else {
         dispatch(updateShowVideoShareModal(true));
@@ -203,6 +207,7 @@ const WebcamIcon = () => {
     }
   }, [
     hybrid,
+    mobile,
     isWebcamLocked,
     nativeAvailable,
     isActiveWebcam,
@@ -264,7 +269,7 @@ const WebcamIcon = () => {
     }
   };
 
-  if (!isWebcamAllowed) {
+  if (!isWebcamAllowed && !mobile) {
     return null;
   }
 
@@ -299,36 +304,60 @@ const WebcamIcon = () => {
 
   return (
     <>
-      <div className={wrapperClasses}>
-        <div className={camWrapClasses}>
-          <button
-            type="button"
-            className={iconDivClasses}
-            onClick={() => toggleWebcam()}
-            aria-label={getTooltipText()}
-          >
-            <span className="tooltip">{getTooltipText()}</span>
-            <span className="relative flex items-center justify-center h-5 w-5">
-              {renderIcon()}
-            </span>
-            <span className="footer-icon-label hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
-              {camLabel}
-            </span>
-          </button>
-          {isActiveWebcam && (
-            <WebcamMenu
-              currentRoom={currentRoom}
-              isHybrid={hybrid}
-              toggleWebcam={toggleWebcam}
-              isLocked={isWebcamLocked}
-            />
-          )}
+      {mobile ? (
+        <MediaButton
+          video
+          off={isCamOff}
+          locked={!!isWebcamLocked || !isWebcamAllowed}
+          toggle={toggleWebcam}
+          autoStart={!!selectedVideoDevice && !isActiveWebcam}
+        />
+      ) : (
+        <div className={wrapperClasses}>
+          <div className={camWrapClasses}>
+            <button
+              type="button"
+              className={iconDivClasses}
+              onClick={() => toggleWebcam()}
+              aria-label={getTooltipText()}
+            >
+              <span className="tooltip">{getTooltipText()}</span>
+              <span className="relative flex items-center justify-center h-5 w-5">
+                {renderIcon()}
+              </span>
+              <span className="footer-icon-label hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+                {camLabel}
+              </span>
+            </button>
+            {isActiveWebcam && (
+              <WebcamMenu
+                currentRoom={currentRoom}
+                isHybrid={hybrid}
+                toggleWebcam={toggleWebcam}
+                isLocked={isWebcamLocked}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
-      {showVideoShareModal && (
+      {showVideoShareModal && isWebcamAllowed && (
         <ShareWebcamModal
-          onSelectedDevice={onSelectedDevice}
+          onSelectedDevice={
+            mobile
+              ? (id) => {
+                  if (isWebcamLocked) return;
+                  void onSelectedDevice(id).catch(() => {
+                    dispatch(
+                      addUserNotification({
+                        message: '开启视频失败，请检查摄像头权限',
+                        typeOption: 'error',
+                      }),
+                    );
+                  });
+                }
+              : onSelectedDevice
+          }
           selectedDeviceId={selectedVideoDevice}
           displayWebcamSelection={true}
           initialDevices={knownVideoDevices}

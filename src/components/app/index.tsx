@@ -10,7 +10,9 @@ import Landing from '../landing';
 import InsertE2EEKey from '../extra-pages/InsertE2EEKey';
 import DummyAudio from './dummyAudio';
 
-import { store, useAppDispatch } from '../../store';
+import MobileMeeting from '../mobile-meeting';
+import { UserDeviceType } from '../../store/slices/interfaces/session';
+import { store, useAppDispatch, useAppSelector } from '../../store';
 import { addServerVersion, addToken } from '../../store/slices/sessionSlice';
 import AudioNotification from './audioNotification';
 import AudioUnlockBanner from './audioUnlockBanner';
@@ -29,6 +31,12 @@ import { setActiveSidePanel } from '../../store/slices/bottomIconsActivitySlice'
 
 const App = () => {
   const dispatch = useAppDispatch();
+  const phone = useAppSelector(
+    (s) =>
+      s.session.userDeviceType === UserDeviceType.MOBILE &&
+      !s.session.currentUser?.isRecorder &&
+      !isUserRecorder(s.session.currentUser?.userId ?? ''),
+  );
   const { t, i18n } = useTranslation();
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -161,9 +169,15 @@ const App = () => {
         className="plugNmeet-app overflow-hidden h-full flex flex-col"
         aria-label="Main content"
       >
-        <Header />
-        <MainAreaWithPip />
-        <Footer />
+        {phone ? (
+          <MobileMeeting />
+        ) : (
+          <>
+            <Header />
+            <MainAreaWithPip />
+            <Footer />
+          </>
+        )}
         <AudioNotification />
         <AudioUnlockBanner />
         <DummyAudio />

@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { createLocalVideoTrack, LocalTrackPublication, Track } from 'livekit-client';
 
-import { useAppDispatch } from '../../../../store';
+import { store, useAppDispatch } from '../../../../store';
 import { getMediaServerConnRoom } from '../../../../helpers/livekit/utils';
 import { getWebcamResolution, sleep } from '../../../../helpers/utils';
 import { updateIsActiveWebcam } from '../../../../store/slices/bottomIconsActivitySlice';
@@ -51,6 +51,7 @@ const useWebcamPublisher = () => {
       deviceId: string,
       mediaStreamTrack?: MediaStreamTrack,
       virtualBackground?: BackgroundConfig,
+      mobile = false,
     ) => {
       if (!room || publishing.current) return;
       publishing.current = true;
@@ -70,7 +71,7 @@ const useWebcamPublisher = () => {
         }
 
         const resolution = getWebcamResolution();
-        if (deviceId !== '') {
+        if (deviceId !== '' || mobile) {
           let processor: TwilioBackgroundProcessor | undefined;
           if (virtualBackground && virtualBackground.type !== 'none') {
             const { createVirtualBackgroundProcessor } =
@@ -83,13 +84,34 @@ const useWebcamPublisher = () => {
           }
 
           const track = await createLocalVideoTrack({
-            deviceId: { exact: deviceId, ideal: deviceId },
+            deviceId: deviceId ? { exact: deviceId, ideal: deviceId } : undefined,
             resolution,
             processor,
           });
-          await room.localParticipant.publishTrack(track, {
-            source: Track.Source.Camera,
-          });
+          if (mobile) {
+            const { currentUser, currentRoom } = store.getState().session;
+            const features = currentRoom.metadata?.roomFeatures;
+            const locked =
+              currentUser?.metadata?.lockSettings?.lockWebcam ??
+              currentRoom.metadata?.defaultLockSettings?.lockWebcam;
+            if (
+              !currentUser ||
+              room.state !== 'connected' ||
+              !features?.allowWebcams ||
+              (!currentUser.metadata?.isAdmin && (features.adminOnlyWebcams || locked))
+            ) {
+              track.stop();
+              return;
+            }
+          }
+          try {
+            await room.localParticipant.publishTrack(track, {
+              source: Track.Source.Camera,
+            });
+          } catch (error) {
+            track.stop();
+            throw error;
+          }
         } else if (mediaStreamTrack) {
           // assuming we are not using virtual background
           await room.localParticipant.publishTrack(mediaStreamTrack, {

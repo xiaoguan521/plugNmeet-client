@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { MobileContext } from '../mobile-meeting/context';
+import { MobileStage } from '../mobile-meeting/stage';
 
 import { useSharedNotepad } from './hooks/useSharedNotepad';
 import { useWhiteboard } from './hooks/useWhiteboard';
@@ -61,6 +63,26 @@ const MainView = ({
   const videosComponentElm = useVideosComponent(hasVideoSubscribers, showVerticalVideoView);
   const screenShareElementsElm = useScreenShareElements(hasScreenShareSubscribers);
   const translationTranscriptionElm = useTranslationTranscription();
+
+  const mobile = useContext(MobileContext);
+  if (mobile) {
+    return (
+      <>
+        <MobileStage
+          viewer={screenShareElementsElm}
+          otherContent={
+            whiteboardElm ||
+            (isActiveExternalMediaPlayer && externalMediaPlayerElm) ||
+            (isActiveDisplayExternalLink && displayExternalLinkElm)
+          }
+        />
+        {sharedNotepadElm}
+        {insightsAiTextChatElm}
+        {translationTranscriptionElm}
+        <AudioElements />
+      </>
+    );
+  }
 
   const showAudioParticipantsGrid =
     !hasVideoSubscribers &&

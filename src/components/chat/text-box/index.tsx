@@ -29,6 +29,8 @@ import {
 import SendIconSVG from '../../../assets/Icons/SendIconSVG';
 import { CloseIconSVG } from '../../../assets/Icons/CloseIconSVG';
 
+import { MobileContext } from '../../mobile-meeting/context';
+
 const TextBoxArea = () => {
   const dispatch = useAppDispatch();
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
@@ -57,7 +59,20 @@ const TextBoxArea = () => {
   const { draft: replyDraft, target: replyTarget } = useAppSelector(selectReplyDraftWithTarget);
   const { draft: editDraft, target: editTarget } = useAppSelector(selectEditDraftWithTarget);
 
-  const [message, setMessage] = useState<string>('');
+  const drafts = React.useContext(MobileContext)?.drafts;
+  const draftKey = selectedChatOption;
+  const [value, setValue] = useState({ text: '' });
+  const message = drafts ? (drafts.get(draftKey) ?? '') : value.text;
+  const setMessage = useCallback(
+    (text: string) => {
+      if (drafts) {
+        if (text) drafts.set(draftKey, text);
+        else drafts.delete(draftKey);
+      }
+      setValue({ text });
+    },
+    [drafts, draftKey],
+  );
   useAutosizeTextArea(textAreaRef.current, message);
   const [isSendingMsg, setIsSendingMsg] = useState(false);
 
@@ -172,6 +187,14 @@ const TextBoxArea = () => {
         }
       } catch (e) {
         console.error(e);
+        if (drafts) {
+          dispatch(
+            addUserNotification({
+              message: '消息发送失败，已保留草稿，请重试',
+              typeOption: 'error',
+            }),
+          );
+        }
         setMessage(message);
       } finally {
         setIsSendingMsg(false);
@@ -189,13 +212,15 @@ const TextBoxArea = () => {
     replyDraft,
     replyTarget,
     formatMessageHtml,
+    drafts,
+    setMessage,
     dispatch,
   ]);
 
   const cancelDrafts = useCallback(() => {
     dispatch(clearChatDrafts());
     setMessage('');
-  }, [dispatch]);
+  }, [dispatch, setMessage]);
 
   const onEnterPress = useCallback(
     async (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -316,7 +341,7 @@ const TextBoxArea = () => {
           className="flex-1 outline-hidden text-xs 3xl:text-sm text-Gray-600 dark:text-white font-normal h-10 mr-2 overflow-hidden"
           value={message}
           onChange={handleChange}
-          disabled={isMsgSendingLocked}
+          disabled={isMsgSendingLocked || (!!drafts && isSendingMsg)}
           placeholder={placeholderText}
           onKeyDown={onEnterPress}
           ref={textAreaRef}

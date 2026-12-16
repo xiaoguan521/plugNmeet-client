@@ -20,9 +20,10 @@ const BreakoutRoom = React.lazy(() => import('../../breakout-room'));
 
 interface MenusIconProps {
   isAdmin: boolean;
+  dialogsOnly?: boolean;
 }
 
-const MenusIcon = ({ isAdmin }: MenusIconProps) => {
+const MenusIcon = ({ isAdmin, dialogsOnly }: MenusIconProps) => {
   const { t } = useTranslation();
   const showRtmpModal = useAppSelector((state) => state.bottomIconsActivity.showRtmpModal);
 
@@ -83,7 +84,7 @@ const MenusIcon = ({ isAdmin }: MenusIconProps) => {
 
   return (
     <>
-      {menuVisibilityClass !== 'hidden' && (
+      {!dialogsOnly && menuVisibilityClass !== 'hidden' && (
         <div className={`menu relative z-10 footer-main-menu items-center ${menuVisibilityClass}`}>
           <Menu>
             {({ open }) => (

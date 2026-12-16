@@ -13,7 +13,7 @@ import { IConnectLivekit } from './types';
 import { store } from '../../store';
 import { participantsSelector, updateParticipant } from '../../store/slices/participantSlice';
 import { updateIsMicMuted, updateIsWebcamMuted } from '../../store/slices/bottomIconsActivitySlice';
-import { ICurrentUser, IRoomMetadata } from '../../store/slices/interfaces/session';
+import { ICurrentUser, IRoomMetadata, UserDeviceType } from '../../store/slices/interfaces/session';
 import { updatePinCamUserId } from '../../store/slices/roomSettingsSlice';
 import { addOrUpdateSpeaker, removeOneSpeaker } from '../../store/slices/activeSpeakersSlice';
 import { addAudioStream, removeAudioStream } from '../libs/AudioActivityManager';
@@ -239,6 +239,18 @@ export default class HandleMediaTracks {
     switch (track.source) {
       case Track.Source.ScreenShare:
       case Track.Source.ScreenShareAudio: {
+        // The phone UI controls screen sound separately. Losing just its
+        // publication must not remove the video from the presentation view.
+        if (
+          track.source === Track.Source.ScreenShareAudio &&
+          store.getState().session.userDeviceType === UserDeviceType.MOBILE &&
+          this.connectLivekit.screenShareTracksMap
+            .get(userId)
+            ?.some((t) => t.source === Track.Source.ScreenShare)
+        ) {
+          this.connectLivekit.removeScreenShareTrack(userId, track.trackSid);
+          break;
+        }
         store.dispatch(
           updateParticipant({
             id: userId,

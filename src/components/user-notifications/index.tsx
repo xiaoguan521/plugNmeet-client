@@ -16,7 +16,7 @@ import { PopupCloseSVGIcon } from '../../assets/Icons/PopupCloseSVGIcon';
 import { NotifyIconSVG } from '../../assets/Icons/NotifyIconSVG';
 import { showBrowserNotification } from './utils';
 
-const UserNotifications = () => {
+const UserNotifications = ({ mobile }: { mobile?: boolean }) => {
   const { t } = useTranslation();
   const toastId = useRef<number | string>('toastId');
   const userNotifications = useAppSelector((state) => state.roomSettings.userNotifications);
@@ -145,6 +145,7 @@ const UserNotifications = () => {
               className={`w-7 md:w-8 h-7 md:h-8 flex items-center justify-center rounded-[10px] cursor-pointer focus-ring ${open ? 'bg-Gray-50 dark:bg-Gray-800' : ''}`}
             >
               {displayIcon(open)}
+              {mobile && '通知记录'}
             </PopoverButton>
             <PopoverPanel
               transition

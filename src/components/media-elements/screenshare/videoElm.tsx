@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LocalTrackPublication, RemoteTrackPublication } from 'livekit-client';
+import { LocalTrackPublication, RemoteTrackPublication, TrackEvent } from 'livekit-client';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 
@@ -51,6 +51,19 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
   );
   const [isLoaded, setIsLoaded] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [toolsVisible, setToolsVisible] = useState(true);
+  const [paused, setPaused] = useState(track.isMuted);
+  useEffect(() => {
+    if (!isMobile) return;
+    const sync = () => setPaused(track.isMuted);
+    sync();
+    track.on(TrackEvent.Muted, sync);
+    track.on(TrackEvent.Unmuted, sync);
+    return () => {
+      track.off(TrackEvent.Muted, sync);
+      track.off(TrackEvent.Unmuted, sync);
+    };
+  }, [track, isMobile]);
   const [scale, setScale] = useState<number>(MIN_SCALE);
   const [offset, setOffset] = useState<IOffset>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -377,6 +390,14 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
           'cursor-grab': !self && isLoaded && isZoomed && !isDragging,
           'cursor-grabbing': !self && isLoaded && isZoomed && isDragging,
         })}
+        onClick={
+          isMobile && isFullscreen
+            ? (event) => {
+                if (!(event.target as HTMLElement).closest('[role=toolbar]'))
+                  setToolsVisible((visible) => !visible);
+              }
+            : undefined
+        }
         onDoubleClick={() => {
           if (!self && isLoaded) {
             toggleDoubleTapZoom();
@@ -401,7 +422,8 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
         )}
 
         {/* Top-left floating presenter pill (does not steal vertical height on mobile) */}
-        {!self && userId && name && (
+        {isMobile && paused && <div className="mm-locked mm-remote-pause">演示已暂停</div>}
+        {!self && userId && name && (!isMobile || !isFullscreen || toolsVisible) && (
           <div className="pointer-events-none absolute top-2 start-2 z-20 max-w-[calc(100%-16px)] bg-black/65 backdrop-blur-xs rounded-md px-2.5 py-1 border border-white/10">
             <span className="block truncate text-[11px] sm:text-xs font-medium text-white">
               {t('notifications.screenshare-presenter', { name })}
@@ -410,7 +432,7 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
         )}
 
         {/* Bottom-right zoom & fullscreen toolbar: always visible on mobile or while zoomed, hover on desktop */}
-        {isLoaded && (
+        {isLoaded && (!isMobile || !isFullscreen || toolsVisible) && (
           <div
             role="toolbar"
             tabIndex={-1}
@@ -439,11 +461,11 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
                   type="button"
                   onClick={resetZoom}
                   disabled={!isZoomed}
-                  aria-label={t('footer.labels.zoom-reset').toString()}
+                  aria-label={isMobile ? '适应窗口' : t('footer.labels.zoom-reset').toString()}
                   title={t('footer.labels.zoom-reset').toString()}
                   className="min-w-[44px] h-7 px-1.5 flex items-center justify-center rounded-md hover:bg-white/15 disabled:opacity-80 cursor-pointer text-xs tabular-nums"
                 >
-                  {zoomPercent}%
+                  {isMobile ? '适应窗口' : zoomPercent + '%'}
                 </button>
                 <button
                   type="button"
@@ -495,7 +517,15 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
                   : t('footer.labels.fullscreen').toString()
               }
             >
-              <i className="icon pnm-fullscreen text-[15px] text-white" />
+              {isMobile ? (
+                isFullscreen ? (
+                  '退出全屏'
+                ) : (
+                  '全屏'
+                )
+              ) : (
+                <i className="icon pnm-fullscreen text-[15px] text-white" />
+              )}
             </button>
           </div>
         )}

@@ -1,6 +1,13 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createLocalScreenTracks, ScreenShareCaptureOptions, Track } from 'livekit-client';
+import {
+  ConnectionState,
+  createLocalScreenTracks,
+  type LocalTrackPublication,
+  RoomEvent,
+  ScreenShareCaptureOptions,
+  Track,
+} from 'livekit-client';
 import { NativeMediaSource } from 'plugnmeet-protocol-js';
 
 import { store, useAppDispatch, useAppSelector } from '../../../../store';
@@ -31,16 +38,17 @@ export interface UseScreenshareReturn {
 
 let isPublishing = false;
 
-const useScreenshare = (): UseScreenshareReturn => {
+const useScreenshare = (mobileAudio?: boolean): UseScreenshareReturn => {
+  const mobile = mobileAudio !== undefined;
+  const canPublish = useRef(false);
   const dispatch = useAppDispatch();
   const currentRoom = getMediaServerConnRoom();
   const { t } = useTranslation();
 
-  const { allowScreenShare, isMobileOrTablet, showTooltip } = useMemo(() => {
+  const { isMobileOrTablet, showTooltip } = useMemo(() => {
     const session = store.getState().session;
     const deviceType = session.userDeviceType;
     return {
-      allowScreenShare: !!session.currentRoom.metadata?.roomFeatures?.allowScreenShare,
       isMobileOrTablet: deviceType === 'mobile' || deviceType === 'tablet',
       showTooltip: deviceType === 'desktop',
     };
@@ -55,6 +63,9 @@ const useScreenshare = (): UseScreenshareReturn => {
     return !!(participantPresenter ?? state.session.currentUser?.metadata?.isPresenter);
   });
 
+  const allowScreenShare = useAppSelector(
+    (s) => !!s.session.currentRoom.metadata?.roomFeatures?.allowScreenShare,
+  );
   const hasSharePermission = isAdmin || isPresenter;
   const isScreenShareAllowed = allowScreenShare && hasSharePermission;
 
@@ -74,6 +85,13 @@ const useScreenshare = (): UseScreenshareReturn => {
     [hasSharePermission, isScreenshareLock],
   );
 
+  useEffect(() => {
+    canPublish.current = isScreenShareAllowed && !isLocked;
+    return () => {
+      canPublish.current = false;
+    };
+  }, [isScreenShareAllowed, isLocked]);
+
   const endScreenShare = useCallback(async () => {
     if (hybrid) {
       if (isActiveScreenshare) {
@@ -81,8 +99,16 @@ const useScreenshare = (): UseScreenshareReturn => {
       }
       return;
     }
-    if (isActiveScreenshare && currentRoom) {
-      for (const publication of currentRoom.localParticipant.trackPublications.values()) {
+    if (currentRoom && (isActiveScreenshare || mobile)) {
+      const publications = [...currentRoom.localParticipant.trackPublications.values()];
+      // Stop the optional app-audio source before video. Never touch the mic.
+      if (mobile)
+        publications.sort(
+          (a, b) =>
+            Number(b.source === Track.Source.ScreenShareAudio) -
+            Number(a.source === Track.Source.ScreenShareAudio),
+        );
+      for (const publication of publications) {
         if (
           (publication.source === Track.Source.ScreenShare ||
             publication.source === Track.Source.ScreenShareAudio) &&
@@ -99,20 +125,68 @@ const useScreenshare = (): UseScreenshareReturn => {
         }),
       );
     }
-  }, [hybrid, isActiveScreenshare, dispatch, currentRoom]);
+  }, [hybrid, isActiveScreenshare, dispatch, currentRoom, mobile]);
+
+  // The browser may end screen capture without ending its optional audio
+  // track. LiveKit unpublishes only the source for which it received 'ended'.
+  useEffect(() => {
+    if (!mobile || hybrid || !currentRoom) return;
+    const participant = currentRoom.localParticipant;
+    const stopped = (pub: LocalTrackPublication) => {
+      if (
+        pub.source !== Track.Source.ScreenShare ||
+        participant.getTrackPublication(Track.Source.ScreenShare)
+      )
+        return;
+      dispatch(updateIsActiveScreenshare(false));
+      const sound = participant.getTrackPublication(Track.Source.ScreenShareAudio)?.track;
+      if (sound) {
+        sound.stop();
+        void participant.unpublishTrack(sound, true).catch(() => {
+          dispatch(
+            addUserNotification({
+              message: '共享声音已停止，请检查网络连接',
+              typeOption: 'warning',
+            }),
+          );
+        });
+      }
+    };
+    currentRoom.on(RoomEvent.LocalTrackUnpublished, stopped);
+    return () => {
+      currentRoom.off(RoomEvent.LocalTrackUnpublished, stopped);
+    };
+  }, [currentRoom, mobile, hybrid, dispatch]);
 
   // Stop active screen sharing immediately when locked or when presenter permission is revoked.
   // NOTE: native lock/revocation is also handled in useHybridLockForwarder (nativeBridge/hooks.ts)
   useEffect(() => {
-    if ((isLocked || !hasSharePermission) && isActiveScreenshare) {
-      void endScreenShare();
+    if (
+      (isLocked || !hasSharePermission || (mobile && !isScreenShareAllowed)) &&
+      isActiveScreenshare
+    ) {
+      void endScreenShare().catch(() => {
+        dispatch(
+          addUserNotification({ message: '仍在共享，请通过系统投屏通知停止', typeOption: 'error' }),
+        );
+      });
     }
     //eslint-disable-next-line
-  }, [isLocked, hasSharePermission, isActiveScreenshare]);
+  }, [
+    isLocked,
+    hasSharePermission,
+    isActiveScreenshare,
+    mobile,
+    isScreenShareAllowed,
+    dispatch,
+    endScreenShare,
+  ]);
 
   // for special case when user cancels sharing from browser directly
   useEffect(() => {
     if (hybrid) return;
+    if (mobile && currentRoom?.localParticipant.getTrackPublication(Track.Source.ScreenShare))
+      return;
     if (!sessionScreenSharing.isActive && isActiveScreenshare) {
       dispatch(updateIsActiveScreenshare(false));
     }
@@ -155,7 +229,8 @@ const useScreenshare = (): UseScreenshareReturn => {
 
         const preset = getScreenSharePreset();
         const option: ScreenShareCaptureOptions = {
-          audio: true,
+          audio: mobileAudio ?? true,
+          ...(mobile ? ({ selfBrowserSurface: 'exclude', systemAudio: 'exclude' } as const) : {}),
           contentHint: 'detail',
         };
         const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
@@ -181,6 +256,22 @@ const useScreenshare = (): UseScreenshareReturn => {
             audio: false,
           });
         }
+        if (mobile) {
+          const sharing = store.getState().session.screenSharing;
+          const video = localTracks.find((track) => track.kind === Track.Kind.Video);
+          if (
+            !video ||
+            !canPublish.current ||
+            sharing.isActive ||
+            currentRoom.state !== ConnectionState.Connected
+          ) {
+            localTracks.forEach((track) => track.stop());
+            return;
+          }
+          localTracks.sort(
+            (a, b) => Number(b.kind === Track.Kind.Video) - Number(a.kind === Track.Kind.Video),
+          );
+        }
         for (let i = 0; i < localTracks.length; i++) {
           const track = localTracks[i];
           if (track.kind === Track.Kind.Video) {
@@ -191,14 +282,53 @@ const useScreenshare = (): UseScreenshareReturn => {
             } catch {
               // ignore unsupported contentHint assignment
             }
-            await currentRoom.localParticipant.publishTrack(track, {
-              simulcast: false,
-              degradationPreference: 'maintain-resolution',
-              screenShareEncoding: preset.encoding,
-              videoEncoding: preset.encoding,
-            });
-          } else {
+            try {
+              await currentRoom.localParticipant.publishTrack(track, {
+                simulcast: false,
+                degradationPreference: 'maintain-resolution',
+                screenShareEncoding: preset.encoding,
+                videoEncoding: preset.encoding,
+              });
+            } catch (error) {
+              if (mobile) localTracks.forEach((t) => t.stop());
+              throw error;
+            }
+          } else if (!mobile) {
             await currentRoom.localParticipant.publishTrack(track);
+          } else {
+            // Avoid re-transmitting the meeting's own playback from a monitor mix.
+            const surface = currentRoom.localParticipant
+              .getTrackPublication(Track.Source.ScreenShare)
+              ?.track?.mediaStreamTrack.getSettings().displaySurface;
+            if (!mobileAudio || !canPublish.current || surface !== 'browser') {
+              track.stop();
+              continue;
+            }
+            try {
+              await currentRoom.localParticipant.publishTrack(track);
+            } catch {
+              track.stop();
+            }
+          }
+        }
+        if (mobile) {
+          const participant = currentRoom.localParticipant;
+          const screen = participant.getTrackPublication(Track.Source.ScreenShare);
+          const audio = participant.getTrackPublication(Track.Source.ScreenShareAudio);
+          if (
+            !canPublish.current ||
+            !screen?.track ||
+            screen.track.mediaStreamTrack.readyState === 'ended'
+          ) {
+            for (const pub of [audio, screen]) {
+              if (pub?.track) await participant.unpublishTrack(pub.track, true);
+            }
+            return;
+          }
+          if (mobileAudio && !audio?.track) {
+            dispatch(
+              addUserNotification({ message: '屏幕已共享，系统声音未开启', typeOption: 'warning' }),
+            );
           }
         }
 
@@ -213,9 +343,9 @@ const useScreenshare = (): UseScreenshareReturn => {
         await endScreenShare();
       }
     } catch (e: any) {
-      console.error('screenshare error', e);
       const name = e?.name ?? '';
       if (name !== 'NotAllowedError' && name !== 'PermissionDeniedError' && name !== 'AbortError') {
+        console.error('screenshare error', e);
         dispatch(
           addUserNotification({
             message: t('footer.notice.screenshare-error'),
@@ -227,6 +357,8 @@ const useScreenshare = (): UseScreenshareReturn => {
       isPublishing = false;
     }
   }, [
+    mobile,
+    mobileAudio,
     isLocked,
     hasSharePermission,
     hybrid,

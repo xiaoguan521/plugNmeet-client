@@ -76,8 +76,12 @@ export default class ParticipantMediaManager {
     this.syncScreenShareTracks(userId);
   };
 
-  public removeScreenShareTrack = (userId: string) => {
-    this._screenShareTracksMap.delete(userId);
+  public removeScreenShareTrack = (userId: string, audioSid?: string) => {
+    const remaining = audioSid
+      ? this._screenShareTracksMap.get(userId)?.filter((t) => t.trackSid !== audioSid)
+      : undefined;
+    if (remaining?.length) this._screenShareTracksMap.set(userId, remaining);
+    else this._screenShareTracksMap.delete(userId);
     this.syncScreenShareTracks(userId);
   };
 

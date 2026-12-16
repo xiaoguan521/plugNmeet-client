@@ -38,7 +38,9 @@ import {
   useNativePublisherStatus,
 } from '../../../helpers/nativeBridge';
 
-const MicrophoneIcon = () => {
+import { MediaButton } from '../../mobile-meeting/controls';
+
+const MicrophoneIcon = ({ mobile = false }: { mobile?: boolean }) => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
   const currentRoom = getMediaServerConnRoom();
@@ -187,7 +189,8 @@ const MicrophoneIcon = () => {
       // routed through LiveKit so the processor lifecycle stays intact.
       if (activeTrack) {
         if (deviceId && deviceId !== selectedAudioDevice) {
-          await currentRoom.switchActiveDevice('audioinput', deviceId);
+          const changed = await currentRoom.switchActiveDevice('audioinput', deviceId);
+          if (mobile && !changed) throw new Error('Microphone switch failed');
           dispatch(updateSelectedAudioDevice(deviceId));
         }
         return;
@@ -231,6 +234,20 @@ const MicrophoneIcon = () => {
         audioTrack = localTracks.find((track) => track.kind === Track.Kind.Audio);
 
         if (audioTrack) {
+          if (mobile) {
+            const { currentUser, currentRoom: room } = store.getState().session;
+            const locked =
+              currentUser?.metadata?.lockSettings?.lockMicrophone ??
+              room.metadata?.defaultLockSettings?.lockMicrophone;
+            if (
+              !currentUser ||
+              (locked && !currentUser.metadata?.isAdmin) ||
+              currentRoom.state !== 'connected'
+            ) {
+              audioTrack.stop();
+              return;
+            }
+          }
           await currentRoom.localParticipant.publishTrack(audioTrack, {
             audioPreset: getAudioPreset(),
             source: Track.Source.Microphone,
@@ -322,7 +339,15 @@ const MicrophoneIcon = () => {
         isPublishing.current = false;
       }
     },
-    [dispatch, currentRoom, muteOnStartRef, selectedAudioDevice, setTrackNoiseSuppression, t],
+    [
+      dispatch,
+      mobile,
+      currentRoom,
+      muteOnStartRef,
+      selectedAudioDevice,
+      setTrackNoiseSuppression,
+      t,
+    ],
   );
 
   const onCloseMicrophoneModal = useCallback(
@@ -331,9 +356,16 @@ const MicrophoneIcon = () => {
       if (isEmpty(deviceId)) {
         return;
       }
-      await publishMicrophone(deviceId);
+      try {
+        await publishMicrophone(deviceId);
+      } catch (error) {
+        if (!mobile) throw error;
+        dispatch(
+          addUserNotification({ message: '切换失败，请检查设备和麦克风权限', typeOption: 'error' }),
+        );
+      }
     },
-    [dispatch, publishMicrophone],
+    [dispatch, publishMicrophone, mobile],
   );
 
   const manageMic = useCallback(async () => {
@@ -388,7 +420,7 @@ const MicrophoneIcon = () => {
   // only for initial if device was selected in landing page
   const didInitialAutoPublish = useRef(false);
   useEffect(() => {
-    if (didInitialAutoPublish.current) {
+    if (mobile || didInitialAutoPublish.current) {
       return;
     }
     didInitialAutoPublish.current = true;
@@ -430,70 +462,89 @@ const MicrophoneIcon = () => {
 
   return (
     <>
-      <div className={wrapperClasses}>
-        {showMutedTooltip && (
-          <div className="micro-muted-tooltip tooltip-left absolute -start-3 rtl:microphone-rtl-left bottom-[56px] 3xl:bottom-[64px]">
-            <div className="inner w-max bg-Gray-50 dark:bg-dark-secondary2 rounded-lg shadow-lg px-4 pe-6 py-4 flex items-center gap-2 relative">
-              <MicrophoneOff classes={'h-4 3xl:h-5 w-auto text-Red-600'} />
-              <p className="text-sm text-gray-900 dark:text-white">
-                {t('footer.icons.you-are-muted')}
-              </p>
-              <button
-                className="text-gray-950 dark:text-white absolute cursor-pointer top-1 end-1"
-                onClick={onDismissTooltip}
-              >
-                <CloseIconSVG />
-              </button>
+      {mobile ? (
+        <MediaButton
+          off={!isActiveMicrophone || isMicMuted}
+          locked={isLocked}
+          toggle={manageMic}
+          autoStart={!!selectedAudioDevice && !isActiveMicrophone}
+          warning={showMutedTooltip}
+          dismiss={onDismissTooltip}
+        />
+      ) : (
+        <div className={wrapperClasses}>
+          {showMutedTooltip && (
+            <div className="micro-muted-tooltip tooltip-left absolute -start-3 rtl:microphone-rtl-left bottom-[56px] 3xl:bottom-[64px]">
+              <div className="inner w-max bg-Gray-50 dark:bg-dark-secondary2 rounded-lg shadow-lg px-4 pe-6 py-4 flex items-center gap-2 relative">
+                <MicrophoneOff classes={'h-4 3xl:h-5 w-auto text-Red-600'} />
+                <p className="text-sm text-gray-900 dark:text-white">
+                  {t('footer.icons.you-are-muted')}
+                </p>
+                <button
+                  className="text-gray-950 dark:text-white absolute cursor-pointer top-1 end-1"
+                  onClick={onDismissTooltip}
+                >
+                  <CloseIconSVG />
+                </button>
+              </div>
             </div>
-          </div>
-        )}
-        <div className={micWrapClasses}>
-          <button
-            type="button"
-            className={iconDivClasses}
-            onClick={manageMic}
-            aria-label={getTooltipText()}
-          >
-            <span className="tooltip tooltip-left -start-3 rtl:microphone-rtl-left">
-              {getTooltipText()}
-            </span>
-            <span className="relative flex items-center justify-center h-5 w-5">
-              {!isActiveMicrophone ? (
-                <>
-                  <Microphone classes={'h-[18px] 3xl:h-5 w-auto'} />
-                  <span className="add absolute -top-1 -end-1.5 z-10 flex items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5 3xl:[&>svg]:h-4 3xl:[&>svg]:w-4">
-                    {isLocked ? <i className="pnm-lock primaryColor" /> : <PlusIcon />}
-                  </span>
-                </>
-              ) : null}
-              {!isMicMuted && isActiveMicrophone && (
-                <Microphone classes={'h-[18px] 3xl:h-5 w-auto'} />
-              )}
-              {isMicMuted && isActiveMicrophone && (
-                <MicrophoneOff classes={'h-[18px] 3xl:h-5 w-auto'} />
-              )}
-            </span>
-            <span className="footer-icon-label hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
-              {micLabel}
-            </span>
-          </button>
-          {isActiveMicrophone && (
-            <MicMenu
-              currentRoom={currentRoom}
-              isActiveMicrophone={isActiveMicrophone}
-              isMicMuted={isMicMuted}
-              hybrid={hybrid}
-              isLocked={isLocked}
-            />
           )}
+          <div className={micWrapClasses}>
+            <button
+              type="button"
+              className={iconDivClasses}
+              onClick={manageMic}
+              aria-label={getTooltipText()}
+            >
+              <span className="tooltip tooltip-left -start-3 rtl:microphone-rtl-left">
+                {getTooltipText()}
+              </span>
+              <span className="relative flex items-center justify-center h-5 w-5">
+                {!isActiveMicrophone ? (
+                  <>
+                    <Microphone classes={'h-[18px] 3xl:h-5 w-auto'} />
+                    <span className="add absolute -top-1 -end-1.5 z-10 flex items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5 3xl:[&>svg]:h-4 3xl:[&>svg]:w-4">
+                      {isLocked ? <i className="pnm-lock primaryColor" /> : <PlusIcon />}
+                    </span>
+                  </>
+                ) : null}
+                {!isMicMuted && isActiveMicrophone && (
+                  <Microphone classes={'h-[18px] 3xl:h-5 w-auto'} />
+                )}
+                {isMicMuted && isActiveMicrophone && (
+                  <MicrophoneOff classes={'h-[18px] 3xl:h-5 w-auto'} />
+                )}
+              </span>
+              <span className="footer-icon-label hidden md:block text-[11px] 3xl:text-xs leading-tight mt-1 whitespace-nowrap">
+                {micLabel}
+              </span>
+            </button>
+            {isActiveMicrophone && (
+              <MicMenu
+                currentRoom={currentRoom}
+                isActiveMicrophone={isActiveMicrophone}
+                isMicMuted={isMicMuted}
+                hybrid={hybrid}
+                isLocked={isLocked}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {showMicrophoneModal && (
         <MicrophoneModal
           show={showMicrophoneModal}
           initialDeviceId={selectedAudioDevice}
           initialDevices={knownAudioDevices}
-          onCloseMicrophoneModal={onCloseMicrophoneModal}
+          mode={mobile && !isActiveMicrophone ? 'select' : 'publish'}
+          onCloseMicrophoneModal={
+            mobile && !isActiveMicrophone
+              ? (id) => {
+                  dispatch(updateShowMicrophoneModal(false));
+                  if (id) dispatch(updateSelectedAudioDevice(id));
+                }
+              : onCloseMicrophoneModal
+          }
           onDevicesLoaded={(devices) => dispatch(addAudioDevices(devices))}
           onNoiseSuppressionChange={onNoiseSuppressionChange}
         />

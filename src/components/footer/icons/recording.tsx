@@ -11,7 +11,12 @@ import useLocalRecording from './recording/useLocalRecording';
 import useCloudRecording from './recording/useCloudRecording';
 import { addUserNotification } from '../../../store/slices/roomSettingsSlice';
 
-const RecordingIcon = () => {
+import { MobileContext } from '../../mobile-meeting/context';
+import { Icon } from '../../mobile-meeting/icons';
+import { Sheet } from '../../mobile-meeting/sheet';
+
+const RecordingIcon = ({ mobile }: { mobile?: boolean }) => {
+  const ui = React.useContext(MobileContext);
   const dispatch = useAppDispatch();
   const {
     hasError: localRecordingError,
@@ -240,8 +245,48 @@ const RecordingIcon = () => {
     //eslint-disable-next-line
   }, [isRunningCloudRecording]);
 
+  const onStatus = ui?.setRecording;
+  useEffect(() => {
+    onStatus?.(isRecording);
+  }, [isRecording, onStatus]);
+
   if (!isAllowRecording || !isAdmin) {
     return null;
+  }
+
+  if (mobile && ui) {
+    return (
+      <>
+        <button
+          className="mm-item"
+          type="button"
+          disabled={disable}
+          aria-pressed={isRecording}
+          onClick={() => (isRecording ? ui.show('stopRecording') : void onClickRecordingBtn())}
+        >
+          <Icon name="record" />
+          {isRecording ? '停止录制' : '录制会议'}
+        </button>
+        {openModal && <RecordingModal showModal onCloseModal={onCloseModal} />}
+        {ui.panel === 'stopRecording' && (
+          <Sheet title="确认停止录制？" close={ui.back}>
+            <button
+              className="mm-action mm-danger"
+              disabled={disable || !isRecording}
+              onClick={() => {
+                ui.close();
+                if (isRecording) void onClickRecordingBtn();
+              }}
+            >
+              停止录制
+            </button>
+            <button className="mm-action" onClick={ui.back}>
+              取消
+            </button>
+          </Sheet>
+        )}
+      </>
+    );
   }
 
   const buttonClasses = clsx(

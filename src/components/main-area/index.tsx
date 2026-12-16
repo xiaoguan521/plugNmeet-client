@@ -16,6 +16,8 @@ import { triggerRefreshWhiteboard } from '../../store/slices/whiteboard';
 import { updateIsSidePanelOpened } from '../../store/slices/roomSettingsSlice';
 import { getMediaServerConn } from '../../helpers/livekit/utils';
 
+import { MobileContext } from '../mobile-meeting/context';
+import { Sheet } from '../mobile-meeting/sheet';
 import ActiveSpeakers from '../active-speakers';
 import MainView from './mainView';
 import PollsComponent from '../polls';
@@ -154,6 +156,49 @@ const MainArea = () => {
     isRecorder,
     onResizeEnd: isActiveWhiteboard ? () => debouncedRefresh() : undefined,
   });
+
+  const mobile = React.useContext(MobileContext);
+  if (mobile) {
+    const sidePanel =
+      activeSidePanel === 'PARTICIPANTS' ? (
+        <ParticipantsComponent />
+      ) : activeSidePanel === 'CHAT' && roomFeatures?.chatFeatures?.isAllow ? (
+        <ChatComponent />
+      ) : activeSidePanel === 'POLLS' && roomFeatures?.pollsFeatures?.isAllow ? (
+        <PollsComponent />
+      ) : activeSidePanel === 'BREAKOUT_ROOMS' && showBreakoutRoomsPanel ? (
+        <RoomsPanel />
+      ) : null;
+    return (
+      <div id="main-area" className={`mm-area ${customCSS}`}>
+        <MainView
+          isRecorder={false}
+          isActiveWhiteboard={isActiveWhiteboard}
+          isActiveExternalMediaPlayer={!!isActiveExternalMediaPlayer}
+          isActiveDisplayExternalLink={!!isActiveDisplayExternalLink}
+          hasScreenShareSubscribers={hasScreenShareSubscribers}
+          hasVideoSubscribers={hasVideoSubscribers}
+        />
+        {sidePanel && (
+          <Sheet
+            side
+            title={
+              activeSidePanel === 'PARTICIPANTS'
+                ? '参会成员'
+                : activeSidePanel === 'CHAT'
+                  ? '聊天'
+                  : activeSidePanel === 'POLLS'
+                    ? '投票'
+                    : '分组讨论'
+            }
+            close={() => dispatch(setActiveSidePanel(null))}
+          >
+            {sidePanel}
+          </Sheet>
+        )}
+      </div>
+    );
+  }
 
   const anyPanelActive = activeSidePanel !== null;
   const mainAreaClasses = `plugNmeet-app-main-area overflow-hidden relative flex flex-1 w-full ${customCSS} column-camera-width-${columnCameraWidth} column-camera-position-${columnCameraPosition} ${isResizing ? 'side-panel-resizing' : ''}`;

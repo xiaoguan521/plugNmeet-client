@@ -1,6 +1,7 @@
 import React from 'react';
 import { MenuItem } from '@headlessui/react';
 import clsx from 'clsx';
+import { MobileContext } from '../../../mobile-meeting/context';
 
 interface IMenuItemHelperProps {
   onClick: () => void;
@@ -11,6 +12,21 @@ interface IMenuItemHelperProps {
 }
 
 const MenuItemHelper = ({ onClick, icon, text, isActive, customClass }: IMenuItemHelperProps) => {
+  const mobile = React.useContext(MobileContext);
+  if (mobile)
+    return (
+      <button
+        type="button"
+        className="mm-item"
+        onClick={() => {
+          mobile.close();
+          onClick();
+        }}
+      >
+        <span className="mm-icon">{icon}</span>
+        {text}
+      </button>
+    );
   return (
     <MenuItem>
       <button

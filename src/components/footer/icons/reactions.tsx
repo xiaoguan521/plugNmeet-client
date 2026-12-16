@@ -17,7 +17,9 @@ import { addReaction, REACTION_EMOJIS } from '../../../store/slices/reactionsSli
 import { ReactionsIconSVG } from '../../../assets/Icons/ReactionsIconSVG';
 import { HandsIconSVG } from '../../../assets/Icons/HandsIconSVG';
 
-const ReactionsIcon = () => {
+import { Icon } from '../../mobile-meeting/icons';
+
+const ReactionsIcon = ({ handOnly }: { handOnly?: boolean }) => {
   const { t } = useTranslation();
   const conn = getNatsConn();
   const dispatch = useAppDispatch();
@@ -77,6 +79,19 @@ const ReactionsIcon = () => {
     }
     conn.sendMessageToSystemWorker(data);
   }, [isActiveRaisehand, conn, t]);
+
+  if (handOnly)
+    return allowRaiseHand ? (
+      <button
+        type="button"
+        className="mm-item"
+        aria-pressed={isActiveRaisehand}
+        onClick={toggleRaiseHand}
+      >
+        <Icon name="hand" />
+        {isActiveRaisehand ? '放下手' : '举手'}
+      </button>
+    ) : null;
 
   if (!canReact && !allowRaiseHand) {
     return null;

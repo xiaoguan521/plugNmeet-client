@@ -15,7 +15,9 @@ import Modal from '../../../helpers/ui/modal';
 import ConfirmationModal from '../../../helpers/ui/confirmationModal';
 import { EndMeetingIconSVG } from '../../../assets/Icons/EndMeetingIconSVG';
 
-const EndMeetingButton = () => {
+import { MobileLeave } from '../../mobile-meeting/leave';
+
+const EndMeetingButton = ({ mobile = false }: { mobile?: boolean }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [alertText, setAlertText] = useState<string>('');
   const [isBusy, setIsBusy] = useState<boolean>(false);
@@ -50,7 +52,11 @@ const EndMeetingButton = () => {
     setIsBusy(true);
     try {
       const session = store.getState().session;
-      if (isAdmin && !session.currentUser?.isRecorder && session.token) {
+      if (
+        (mobile ? session.currentUser?.metadata?.isAdmin : isAdmin) &&
+        !session.currentUser?.isRecorder &&
+        session.token
+      ) {
         await notifyHostVoluntaryLeave(session.token);
       }
       await conn.endSession('notifications.user-logged-out');
@@ -60,9 +66,10 @@ const EndMeetingButton = () => {
       requestCloseDesktopMeetingWindow();
     }
     // oxlint-disable-next-line react/memo-dependencies
-  }, [isBusy, isAdmin, conn]);
+  }, [isBusy, isAdmin, conn, mobile]);
 
   const handleEndMeeting = useCallback(async () => {
+    if (mobile && !store.getState().session.currentUser?.metadata?.isAdmin) return;
     if (isBusy) {
       return;
     }
@@ -112,7 +119,7 @@ const EndMeetingButton = () => {
       setIsBusy(false);
     }
     // oxlint-disable-next-line react/memo-dependencies
-  }, [isBusy, roomId, conn, t]);
+  }, [isBusy, roomId, conn, t, mobile]);
 
   const isBreakoutRoom = useAppSelector(
     (state) => !!state.session.currentRoom.metadata?.isBreakoutRoom,
@@ -121,7 +128,7 @@ const EndMeetingButton = () => {
   // Allow Electron SDK window close button ("×") to trigger this built-in Leave/End modal
   // instead of a raw browser unload prompt that skips endRoom / endSession cleanup.
   useEffect(() => {
-    if (isBreakoutRoom) {
+    if (isBreakoutRoom || mobile) {
       return;
     }
     const handleDesktopCloseRequest = (event: Event) => {
@@ -134,10 +141,14 @@ const EndMeetingButton = () => {
     return () => {
       window.removeEventListener('pnm:request-close', handleDesktopCloseRequest);
     };
-  }, [isBreakoutRoom, isBusy, open]);
+  }, [isBreakoutRoom, isBusy, open, mobile]);
 
   if (isBreakoutRoom) {
     return null;
+  }
+
+  if (mobile) {
+    return <MobileLeave busy={isBusy} end={handleEndMeeting} leave={handleLeave} />;
   }
 
   const buttonClasses = clsx(

@@ -565,7 +565,8 @@ export default class ConnectLivekit extends EventEmitter implements IConnectLive
 
   public removeScreenShareTrack: typeof ParticipantMediaManager.prototype.removeScreenShareTrack = (
     userId,
-  ) => this.participantMediaManager.removeScreenShareTrack(userId);
+    audioSid,
+  ) => this.participantMediaManager.removeScreenShareTrack(userId, audioSid);
 
   public addAudioSubscriber: typeof ParticipantMediaManager.prototype.addAudioSubscriber = (
     participant,
