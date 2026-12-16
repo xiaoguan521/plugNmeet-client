@@ -92,6 +92,14 @@ const EndMeetingButton = () => {
         await conn.endSession('notifications.room-ended');
         requestCloseDesktopMeetingWindow();
       }
+    } catch (err) {
+      const errMsg = err instanceof Error && err.message ? err.message : t('notifications.error');
+      toast.update(id, {
+        render: errMsg,
+        type: 'error',
+        isLoading: false,
+        autoClose: 3000,
+      });
     } finally {
       setIsBusy(false);
     }

@@ -96,6 +96,7 @@ export default class ConnectNats {
   private pongMissedToastId: any;
   private isRoomReconnecting: boolean = false;
   private _mediaServerDataRequested = false;
+  private _isDisposed = false;
 
   // state setters
   private readonly _setErrorState: Dispatch<IErrorPageProps>;
@@ -256,11 +257,31 @@ export default class ConnectNats {
     this._currentRoomInfo = currentRoomInfo;
   }
 
+  private static isNonRetryableConnectError(err: unknown): boolean {
+    const raw =
+      err instanceof Error
+        ? `${err.name} ${err.message}`
+        : typeof err === 'string'
+          ? err
+          : String(err ?? '');
+    const lower = raw.toLowerCase();
+    return (
+      lower.includes('authorization') ||
+      lower.includes('token is expired') ||
+      lower.includes('invalid token') ||
+      lower.includes('401') ||
+      lower.includes('403')
+    );
+  }
+
   public openConn = async () => {
     const maxAttempts = 3;
     let lastError: unknown;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (this._isDisposed) {
+        return;
+      }
       try {
         this._nc = await wsconnect({
           name: `plugnmeet-client-${this._roomId}_${this._userId}`,
@@ -271,6 +292,10 @@ export default class ConnectNats {
           timeout: 10_000,
           noEcho: true,
         });
+        if (this._isDisposed) {
+          void this._nc.close();
+          return;
+        }
         this.messageQueue.setNc(this._nc);
         lastError = undefined;
 
@@ -279,10 +304,17 @@ export default class ConnectNats {
       } catch (e) {
         lastError = e;
         console.warn(`NATS wsconnect attempt ${attempt}/${maxAttempts} failed`, e);
+        if (this._isDisposed || ConnectNats.isNonRetryableConnectError(e)) {
+          break;
+        }
         if (attempt < maxAttempts) {
           await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
         }
       }
+    }
+
+    if (this._isDisposed) {
+      return;
     }
 
     if (lastError || !this._nc) {
@@ -316,6 +348,7 @@ export default class ConnectNats {
   };
 
   public endSession = async (msg: string, backToMainRoom?: boolean) => {
+    this._isDisposed = true;
     suppressLeaveGuard();
     // Hybrid mode: tell the native host to release its LiveKit publisher + media
     // (no-op in a regular browser)
