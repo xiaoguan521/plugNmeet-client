@@ -89,7 +89,10 @@ const EndMeetingButton = () => {
       } else {
         toast.dismiss(id);
         setIsOpen(false);
-        await conn.endSession('notifications.room-ended');
+        await Promise.race([
+          conn.endSession('notifications.room-ended'),
+          new Promise<void>((resolve) => setTimeout(resolve, 500)),
+        ]);
         requestCloseDesktopMeetingWindow();
       }
     } catch (err) {
@@ -158,7 +161,13 @@ const EndMeetingButton = () => {
         )}
         onClick={() => (selectedAction === 'end' ? handleEndMeeting() : handleLeave())}
       >
-        {selectedAction === 'end' ? t('header.menus.end') : t('header.menus.logout')}
+        {isBusy
+          ? selectedAction === 'end'
+            ? t('notifications.ending-session', { defaultValue: '正在结束...' })
+            : t('header.menus.logout')
+          : selectedAction === 'end'
+            ? t('header.menus.end')
+            : t('header.menus.logout')}
       </button>
       <button
         type="button"

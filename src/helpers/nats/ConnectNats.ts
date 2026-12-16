@@ -97,6 +97,7 @@ export default class ConnectNats {
   private isRoomReconnecting: boolean = false;
   private _mediaServerDataRequested = false;
   private _isDisposed = false;
+  private _endSessionPromise: Promise<void> | null = null;
 
   // state setters
   private readonly _setErrorState: Dispatch<IErrorPageProps>;
@@ -347,76 +348,88 @@ export default class ConnectNats {
     );
   };
 
-  public endSession = async (msg: string, backToMainRoom?: boolean) => {
-    this._isDisposed = true;
-    suppressLeaveGuard();
-    // Hybrid mode: tell the native host to release its LiveKit publisher + media
-    // (no-op in a regular browser)
-    teardownNativePublisher();
-
-    // Immediately update UI and stop new messages
-    this.setErrorStatus(i18n.t('notifications.room-disconnected-title'), i18n.t(msg));
-    this.messageQueue.setIsConnected(false);
-    this._setRoomConnectionStatusState('disconnected');
-
-    // Clear all intervals to prevent further actions
-    if (this.pongMissedToastId) {
-      toast.dismiss(this.pongMissedToastId);
-      this.pongMissedToastId = undefined;
-    }
-    clearInterval(this.tokenRenewInterval);
-    clearInterval(this.pingInterval);
-    clearInterval(this.reconciliationInterval);
-    clearInterval(this.statusCheckerInterval);
-    this.statusCheckerInterval = undefined;
-    if (this.toastIdConnecting) {
-      toast.dismiss(this.toastIdConnecting);
-      this.toastIdConnecting = undefined;
-    }
-    this.subscriptionHandler.handleParticipants.clearParticipantCounterInterval();
-
-    // Concurrently run all cleanup tasks.
-    const cleanupPromises: Promise<void>[] = [];
-    if (this.mediaServerConn) {
-      cleanupPromises.push(this.mediaServerConn.disconnectRoom(true));
-    }
-    if (this._nc && !this._nc.isClosed()) {
-      cleanupPromises.push(this._nc.close());
+  public endSession = (msg: string, backToMainRoom?: boolean): Promise<void> => {
+    if (this._endSessionPromise) {
+      return this._endSessionPromise;
     }
 
-    if (msg === 'notifications.switching-room') {
-      // when back from breakout room to main room then we'll only do cleanup
-      // NOT: when we're going from main room to breakout room otherwise we'll lose data
-      if (backToMainRoom) {
+    this._endSessionPromise = (async () => {
+      this._isDisposed = true;
+      suppressLeaveGuard();
+      // Hybrid mode: tell the native host to release its LiveKit publisher + media
+      // (no-op in a regular browser)
+      teardownNativePublisher();
+
+      // Immediately update UI and stop new messages
+      this.setErrorStatus(i18n.t('notifications.room-disconnected-title'), i18n.t(msg));
+      this.messageQueue.setIsConnected(false);
+      this._setRoomConnectionStatusState('disconnected');
+
+      // Clear all intervals to prevent further actions
+      if (this.pongMissedToastId) {
+        toast.dismiss(this.pongMissedToastId);
+        this.pongMissedToastId = undefined;
+      }
+      clearInterval(this.tokenRenewInterval);
+      clearInterval(this.pingInterval);
+      clearInterval(this.reconciliationInterval);
+      clearInterval(this.statusCheckerInterval);
+      this.statusCheckerInterval = undefined;
+      if (this.toastIdConnecting) {
+        toast.dismiss(this.toastIdConnecting);
+        this.toastIdConnecting = undefined;
+      }
+      this.subscriptionHandler.handleParticipants.clearParticipantCounterInterval();
+
+      // Concurrently run all cleanup tasks with a hard cap so a blocked IndexedDB
+      // deletion never stalls closing the window for several seconds.
+      const cleanupPromises: Promise<void>[] = [];
+      if (this.mediaServerConn) {
+        cleanupPromises.push(this.mediaServerConn.disconnectRoom(true));
+      }
+      if (this._nc && !this._nc.isClosed()) {
+        cleanupPromises.push(this._nc.close());
+      }
+
+      if (msg === 'notifications.switching-room') {
+        // when back from breakout room to main room then we'll only do cleanup
+        // NOT: when we're going from main room to breakout room otherwise we'll lose data
+        if (backToMainRoom) {
+          cleanupPromises.push(deleteRoomDB());
+        }
+      } else {
         cleanupPromises.push(deleteRoomDB());
       }
-    } else {
-      cleanupPromises.push(deleteRoomDB());
-    }
 
-    cleanupPromises.push(getNotepadController().destroy());
-    cleanupPromises.push(getWhiteboardController().destroy());
+      cleanupPromises.push(getNotepadController().destroy());
+      cleanupPromises.push(getWhiteboardController().destroy());
 
-    await Promise.allSettled(cleanupPromises);
+      await Promise.race([
+        Promise.allSettled(cleanupPromises),
+        new Promise<void>((resolve) => setTimeout(resolve, 800)),
+      ]);
 
-    // Final resource cleanup
-    destroyAudioManager();
+      // Final resource cleanup
+      destroyAudioManager();
 
-    const meta = this._currentRoomInfo?.metadata;
-    // If we're inside a breakout room, try to auto-return to the main room
-    if (meta?.isBreakoutRoom && !backToMainRoom) {
-      const returned = await autoReturnToMainRoom();
-      if (returned) {
-        return;
+      const meta = this._currentRoomInfo?.metadata;
+      // If we're inside a breakout room, try to auto-return to the main room
+      if (meta?.isBreakoutRoom && !backToMainRoom) {
+        const returned = await autoReturnToMainRoom();
+        if (returned) {
+          return;
+        }
       }
-    }
 
-    // Handle post-session navigation after a delay
-    setTimeout(() => {
-      if (!meta?.isBreakoutRoom && meta?.logoutUrl && isValidHttpUrl(meta.logoutUrl)) {
-        window.location.replace(meta.logoutUrl);
-      }
-    }, 3000);
+      // Handle post-session navigation after a delay
+      setTimeout(() => {
+        if (!meta?.isBreakoutRoom && meta?.logoutUrl && isValidHttpUrl(meta.logoutUrl)) {
+          window.location.replace(meta.logoutUrl);
+        }
+      }, 3000);
+    })();
+
+    return this._endSessionPromise;
   };
 
   public setErrorStatus(title: string, reason: string) {
