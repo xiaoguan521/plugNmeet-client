@@ -417,4 +417,22 @@ describe('fetchParticipantAvatars', () => {
       'Bearer pnm-jwt-token',
     );
   });
+
+  it('derives avatarsUrl from searchUsersUrl when omitted and throws on HTTP error', async () => {
+    (globalThis as { window?: unknown }).window = {
+      plugNmeetConfig: {
+        inviteParticipants: {
+          enabled: true,
+          searchUsersUrl: '/custom-prefix/org/tree',
+        },
+      },
+    };
+    const derived = getInviteParticipantsConfig();
+    expect(derived.avatarsUrl).toBe('/custom-prefix/org/avatars');
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('Bad Gateway', { status: 502 }));
+    await expect(
+      fetchParticipantAvatars([{ user_id: '4616', name: '刘晓晨' }], 'tok', undefined, derived),
+    ).rejects.toThrow('HTTP 502');
+  });
 });

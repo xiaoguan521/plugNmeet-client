@@ -29,6 +29,21 @@ export interface IUserAvatarProps {
   imgClassName?: string;
 }
 
+export function isSafeAvatarUrl(raw?: string): boolean {
+  if (typeof raw !== 'string') return false;
+  const s = raw.trim();
+  if (!s) return false;
+  const lower = s.toLowerCase();
+  if (
+    lower.startsWith('https://') ||
+    lower.startsWith('http://') ||
+    lower.startsWith('data:image/')
+  ) {
+    return true;
+  }
+  return s.startsWith('/') && !s.startsWith('//');
+}
+
 const UserAvatar = ({
   src,
   name,
@@ -37,7 +52,7 @@ const UserAvatar = ({
   fallbackBgClassName,
   imgClassName,
 }: IUserAvatarProps) => {
-  const normalizedSrc = typeof src === 'string' ? src.trim() : '';
+  const normalizedSrc = isSafeAvatarUrl(src) ? src!.trim() : '';
   const [failedSrc, setFailedSrc] = useState<string>('');
   const showImage = Boolean(normalizedSrc) && failedSrc !== normalizedSrc;
   const initials = generateAvatarInitial(name);

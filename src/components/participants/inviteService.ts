@@ -120,19 +120,24 @@ export function getInviteParticipantsConfig(): IInviteParticipantsConfig {
     return { ...DEFAULT_CONFIG };
   }
 
+  const searchUsersUrl = typeof raw.searchUsersUrl === 'string' ? raw.searchUsersUrl.trim() : '';
+  const explicitAvatarsUrl =
+    typeof raw.avatarsUrl === 'string' && raw.avatarsUrl.trim() ? raw.avatarsUrl.trim() : '';
+  const derivedAvatarsUrl =
+    !explicitAvatarsUrl && /\/tree(?:\?.*)?$/.test(searchUsersUrl)
+      ? searchUsersUrl.replace(/\/tree(?:\?.*)?$/, '/avatars')
+      : '';
+
   return {
     enabled: Boolean(raw.enabled),
     adminOnly: raw.adminOnly ?? DEFAULT_CONFIG.adminOnly,
-    searchUsersUrl: typeof raw.searchUsersUrl === 'string' ? raw.searchUsersUrl.trim() : '',
+    searchUsersUrl,
     inviteUsersUrl: typeof raw.inviteUsersUrl === 'string' ? raw.inviteUsersUrl.trim() : '',
     shareInfoUrl:
       typeof raw.shareInfoUrl === 'string' && raw.shareInfoUrl.trim()
         ? raw.shareInfoUrl.trim()
         : DEFAULT_CONFIG.shareInfoUrl,
-    avatarsUrl:
-      typeof raw.avatarsUrl === 'string' && raw.avatarsUrl.trim()
-        ? raw.avatarsUrl.trim()
-        : DEFAULT_CONFIG.avatarsUrl,
+    avatarsUrl: explicitAvatarsUrl || derivedAvatarsUrl || DEFAULT_CONFIG.avatarsUrl,
     authHeaderName:
       typeof raw.authHeaderName === 'string'
         ? raw.authHeaderName.trim()
@@ -433,10 +438,7 @@ export async function fetchParticipantAvatars(
     return {};
   }
 
-  let endpoint = config.avatarsUrl || '/ext/client/org/avatars';
-  if (!config.avatarsUrl && config.searchUsersUrl) {
-    endpoint = config.searchUsersUrl.replace(/\/tree(?:\?.*)?$/, '/avatars');
-  }
+  const endpoint = config.avatarsUrl || '/ext/client/org/avatars';
 
   const res = await fetch(endpoint, {
     method: 'POST',
@@ -450,14 +452,18 @@ export async function fetchParticipantAvatars(
   });
 
   if (!res.ok) {
-    return {};
+    throw new Error(`HTTP ${res.status}`);
   }
 
   const payload = (await res.json()) as {
     status?: boolean;
+    msg?: string;
     avatars?: Record<string, unknown>;
   };
-  if (!payload?.status || !payload.avatars || typeof payload.avatars !== 'object') {
+  if (!payload?.status) {
+    throw new Error(payload?.msg || 'Failed to fetch participant avatars');
+  }
+  if (!payload.avatars || typeof payload.avatars !== 'object') {
     return {};
   }
 
