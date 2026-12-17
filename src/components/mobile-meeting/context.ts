@@ -79,6 +79,10 @@ export function useMeetingUI(devices: Devices): MeetingUI {
       field.blur();
       return;
     }
+    if (document.documentElement.classList.contains('mm-share-fullscreen')) {
+      window.dispatchEvent(new CustomEvent('pnm:exit-share-fullscreen'));
+      return;
+    }
     if (document.fullscreenElement && document.fullscreenElement !== document.documentElement) {
       void document.exitFullscreen();
       return;

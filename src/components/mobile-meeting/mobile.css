@@ -277,3 +277,18 @@
 .mm-more-tools .mm-action {width:100%;margin-top:10px}
 .mm-secondary:empty {display:none}
 .mm-secondary:not(:empty) {border-top:1px solid #2e4059;margin-top:14px;padding-top:14px}
+
+/* Mobile WebView immersive fullscreen for viewing shared screens */
+.mm-share-fullscreen .mm-header,
+.mm-share-fullscreen .mm-members,
+.mm-share-fullscreen .mm-toolbar {display:none!important}
+.mm-share-fullscreen .mm-stage {
+  padding:0!important;gap:0!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;
+}
+.mm-share-fullscreen .mm-viewer {border-radius:0!important;background:#000!important}
+.mm-share-fullscreen .mm-viewer [role=toolbar] {
+  bottom:max(10px,env(safe-area-inset-bottom))!important;
+  right:max(10px,env(safe-area-inset-right))!important;
+}

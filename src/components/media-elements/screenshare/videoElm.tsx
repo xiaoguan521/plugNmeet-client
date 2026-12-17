@@ -140,17 +140,42 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
     return () => observer.disconnect();
   }, [clampOffset]);
 
-  // Sync fullscreen button state.
+  // Sync fullscreen button state (supports both native Fullscreen API and mobile WebView immersive mode).
   useEffect(() => {
     const onFullscreenChange = () => {
-      setIsFullscreen(
+      const nativeFs =
         document.fullscreenElement === containerRef.current ||
-          document.fullscreenElement === videoRef.current,
-      );
+        document.fullscreenElement === videoRef.current;
+      if (nativeFs) {
+        setIsFullscreen(true);
+      } else if (!isMobile) {
+        setIsFullscreen(false);
+      }
+    };
+    const onExitImmersive = () => {
+      setIsFullscreen(false);
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
     };
     document.addEventListener('fullscreenchange', onFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-  }, []);
+    window.addEventListener('pnm:exit-share-fullscreen', onExitImmersive);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      window.removeEventListener('pnm:exit-share-fullscreen', onExitImmersive);
+    };
+  }, [isMobile]);
+
+  useEffect(() => {
+    if (!isMobile) return;
+    document.documentElement.classList.toggle('mm-share-fullscreen', isFullscreen);
+    if (isFullscreen) {
+      setToolsVisible(true);
+    }
+    return () => {
+      document.documentElement.classList.remove('mm-share-fullscreen');
+    };
+  }, [isMobile, isFullscreen]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -208,6 +233,22 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
   }, [isNatsServerConnected]);
 
   const fullScreen = useCallback(() => {
+    if (isMobile) {
+      const next = !isFullscreen;
+      setIsFullscreen(next);
+      if (next) {
+        const target = containerRef.current ?? videoRef.current;
+        if (target?.requestFullscreen && !document.fullscreenElement) {
+          target.requestFullscreen().catch(() => {
+            // Mobile WebViews often reject Fullscreen API; CSS immersive mode already handles fullscreen.
+          });
+        }
+      } else if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      return;
+    }
+
     if (!document.fullscreenElement) {
       const target = containerRef.current ?? videoRef.current;
       if (target?.requestFullscreen) {
@@ -224,7 +265,7 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
     } else {
       document.exitFullscreen().catch((e) => console.error('exit fullscreen failed', e));
     }
-  }, []);
+  }, [isMobile, isFullscreen]);
 
   // Native non-passive wheel listener so preventDefault reliably stops outer scrolling.
   useEffect(() => {
