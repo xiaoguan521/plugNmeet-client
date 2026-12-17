@@ -114,6 +114,7 @@ export function MobileStage({
   const cameras = useAppSelector((s) => s.roomSettings.activateWebcamsView);
   const conn = getMediaServerConn();
   const [selected, setSelected] = useState('');
+  const [membersHidden, setMembersHidden] = useState(false);
   const [, refresh] = useReducer((n) => n + 1, 0);
 
   useEffect(() => {
@@ -167,18 +168,40 @@ export function MobileStage({
     );
 
   return (
-    <div className="mm-stage">
+    <div className="mm-stage" data-members-hidden={membersHidden ? 'true' : undefined}>
       <div className="mm-content">
         <Presentation viewer={viewer} ordinary={ordinary} otherContent={otherContent} />
       </div>
-      <section className="mm-members">
-        <button className="mm-all" onClick={() => dispatch(setActiveSidePanel('PARTICIPANTS'))}>
-          <strong>参会成员 ({present.length})</strong>
-          <span>
-            查看全部 <Icon name="arrow" />
-          </span>
-        </button>
-        <div className="mm-strip">{strip.map((p) => tile(p, true))}</div>
+      <section className="mm-members" data-hidden={membersHidden ? 'true' : undefined}>
+        <div className="mm-members-bar">
+          <button
+            type="button"
+            className="mm-members-title"
+            onClick={() => dispatch(setActiveSidePanel('PARTICIPANTS'))}
+          >
+            <strong>参会成员 ({present.length})</strong>
+          </button>
+          <div className="mm-members-actions">
+            <button
+              type="button"
+              className="mm-members-toggle"
+              aria-expanded={!membersHidden}
+              onClick={() => setMembersHidden((v) => !v)}
+            >
+              <Icon name={membersHidden ? 'preview' : 'hide'} />
+              <span>{membersHidden ? '显示' : '隐藏'}</span>
+            </button>
+            <button
+              type="button"
+              className="mm-members-all"
+              onClick={() => dispatch(setActiveSidePanel('PARTICIPANTS'))}
+            >
+              <span>查看全部</span>
+              <Icon name="arrow" />
+            </button>
+          </div>
+        </div>
+        {!membersHidden && <div className="mm-strip">{strip.map((p) => tile(p, true))}</div>}
       </section>
       {panel === 'member' && (
         <Sheet title={enlarged?.name ?? '成员已离开'} close={back}>

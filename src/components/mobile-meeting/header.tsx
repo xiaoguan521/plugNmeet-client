@@ -50,7 +50,7 @@ export function MobileHeader() {
   const people = useVisiblePeople();
   const hosts = people.filter((p) => p.isAdmin && !p.waitForApproval).map((p) => p.name);
   const configured = getConfigValue('customLogo', '', 'CUSTOM_LOGO');
-  const brand = getConfigValue<string>('companyName', configured ? '' : '神玥软件');
+  const brand = getConfigValue<string>('companyName', '');
   const logo = useLogo();
   const name = room.metadata?.roomTitle;
   const title =
@@ -70,7 +70,7 @@ export function MobileHeader() {
           onClick={() => show('details')}
           aria-label={'会议详情，' + title}
         >
-          {configured ? <img src={logo} alt="" /> : <span className="mm-brand" />}
+          <img className="mm-logo" src={logo} alt={brand || (configured ? '' : '神玥软件')} />
           <span className="mm-info">
             <span className="mm-name">
               <strong>{title}</strong>

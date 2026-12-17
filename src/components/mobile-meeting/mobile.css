@@ -34,6 +34,7 @@
 .mm-header {padding:calc(env(safe-area-inset-top) + 12px) var(--mm-right) 16px var(--mm-left);gap:10px;justify-content:space-between}
 .mm-details {gap:11px;min-width:0;min-height:48px;text-align:left}
 .mm-brand,.mm-details > img {width:34px;height:34px;flex:none;border-radius:8px;object-fit:contain}
+.mm-details > img.mm-logo {width:auto;height:28px;max-width:112px;border-radius:0;object-fit:contain}
 .mm-brand {background:url('./shenyue.webp') center/cover}
 .mm-info {min-width:0;display:grid;gap:2px}
 .mm-name {gap:6px;font-size:16px;line-height:22px}
@@ -66,6 +67,15 @@
 .mm-action:is([aria-pressed=true],.mm-start) {color:#95d5ff;background:#1a3654;border-color:#2e597e;font-size:15px;font-weight:600}
 .mm-action:disabled, .mm-tool:disabled {opacity:.55}
 .mm-members {min-width:0}
+.mm-members-bar {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+.mm-members-title {display:flex;align-items:center;min-height:40px;font-size:15px;text-align:left;min-width:0}
+.mm-members-actions {display:flex;align-items:center;gap:6px;flex:none}
+.mm-members-toggle,.mm-members-all {
+  display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 8px;
+  border-radius:8px;font-size:13px;color:var(--mm-soft);white-space:nowrap;
+}
+.mm-members-toggle {background:#172539;border:1px solid #2f425a;color:#d6e4f7}
+.mm-members-toggle .mm-icon,.mm-members-all .mm-icon {width:14px;height:14px}
 .mm-all {width:100%;justify-content:space-between;min-height:48px;padding-bottom:4px;font-size:15px}
 .mm-all span {gap:10px;font-size:13px;color:var(--mm-soft)}
 .mm-all .mm-icon {width:14px}
@@ -215,7 +225,9 @@
 @container meeting (orientation:landscape) {
   .mm-header {padding-top:env(safe-area-inset-top);padding-bottom:4px}
   .mm-stage {grid-template-columns:minmax(0,1fr) minmax(250px,38%);grid-template-rows:1fr;gap:12px;padding-bottom:8px}
+  .mm-stage[data-members-hidden="true"] {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px}
   .mm-members {display:flex;flex-direction:column;justify-content:center;min-height:0}
+  .mm-members[data-hidden="true"] .mm-members-bar {min-height:34px}
   .mm-strip {height:clamp(100px,29cqh,130px)}
   .mm-caption {font-size:11px;padding:22px 5px 6px}
   .mm-present {gap:6px}
