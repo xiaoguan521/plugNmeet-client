@@ -48,7 +48,7 @@ import { destroyAudioManager } from '../libs/AudioActivityManager';
 import { deleteRoomDB } from '../libs/idb';
 import { createLivekitConnection } from '../livekit/utils';
 import { executeChatTranslation } from '../../components/translation-transcription/helpers/apiConnections';
-import { teardownNativePublisher } from '../nativeBridge';
+import { isHybridMode, teardownNativePublisher } from '../nativeBridge';
 import { suppressLeaveGuard } from '../hooks/useLeaveGuard';
 import { getNotepadController } from '../../components/shared-notepad/NotepadController';
 import { getWhiteboardController } from '../../components/whiteboard/collab';
@@ -93,6 +93,7 @@ export default class ConnectNats {
   private statusCheckerInterval: any;
   private reconciliationInterval: any;
   private missedPongs = 0;
+  private lastPongAtMs = 0;
   private pongMissedToastId: any;
   private isRoomReconnecting: boolean = false;
   private _mediaServerDataRequested = false;
@@ -464,6 +465,7 @@ export default class ConnectNats {
     };
 
     for await (const s of this._nc.status()) {
+      if (this._isDisposed) return;
       switch (s.type) {
         case 'disconnect':
         case 'staleConnection':
@@ -472,7 +474,9 @@ export default class ConnectNats {
           // then start reconnecting, so we can set false here only
           store.dispatch(updateIsNatsServerConnected(false));
           this.messageQueue.setIsConnected(false);
-          if (s.type === 'staleConnection') {
+          // A suspended WebView may miss a transport PONG. Let the NATS client
+          // reconnect the hybrid socket instead of permanently closing it.
+          if (s.type === 'staleConnection' && !isHybridMode()) {
             await this._nc.close();
           } else if (s.type === 'close') {
             if (!this._nc.isClosed()) {
@@ -924,6 +928,7 @@ export default class ConnectNats {
   }
 
   public handlePong() {
+    this.lastPongAtMs = Date.now();
     this.missedPongs = 0;
     if (this.pongMissedToastId) {
       toast.dismiss(this.pongMissedToastId);
@@ -936,7 +941,23 @@ export default class ConnectNats {
       // Already running, no need to start another.
       return;
     }
+    let expectedAtMs = Date.now();
     const ping = async () => {
+      if (this._isDisposed) {
+        return;
+      }
+      const actualAtMs = Date.now();
+      if (isHybridMode() && (actualAtMs - expectedAtMs > 5_000 || this.missedPongs >= 2)) {
+        console.info('[PNM heartbeat] WebView tick', {
+          expectedAtMs,
+          actualAtMs,
+          lastPongAtMs: this.lastPongAtMs,
+          natsConnected: this._nc !== undefined && !this._nc.isClosed(),
+          visibility: document.visibilityState,
+          missedPongs: this.missedPongs,
+        });
+      }
+      expectedAtMs = actualAtMs + PING_INTERVAL;
       if (this.missedPongs === 6) {
         this.pongMissedToastId = toast.loading(i18n.t('notifications.server-not-responding'), {
           type: 'warning',
@@ -961,7 +982,7 @@ export default class ConnectNats {
   }
 
   public startUsersSync = () => {
-    if (this.reconciliationInterval) {
+    if (this._isDisposed || this.reconciliationInterval) {
       return;
     }
     this.reconciliationInterval = setInterval(() => {

@@ -27,6 +27,7 @@ import { toast } from 'react-toastify';
 import LkWorkerUrl from 'livekit-client/e2ee-worker?worker&url';
 
 import ParticipantMediaManager from './ParticipantMediaManager';
+import { terminalDisconnectKey } from './terminalDisconnect';
 import HandleMediaTracks from './HandleMediaTracks';
 
 import { store } from '../../store';
@@ -58,6 +59,7 @@ import { bindRoomAudioPlayback } from './audioPlaybackManager';
 import { updateOverallConnectionQuality } from '../../store/slices/sessionSlice';
 import {
   initializeNativePublisher,
+  isHybridMode,
   nativeBridge,
   startNativeHeartbeat,
   teardownNativePublisher,
@@ -402,9 +404,6 @@ export default class ConnectLivekit extends EventEmitter implements IConnectLive
     this.adaptiveMediaController.dispose();
     this.cleanupAudioPlayback?.();
     this.cleanupAudioPlayback = undefined;
-    // Hybrid mode: tear down native publisher on disconnect (pagehide fallback removed above)
-    teardownNativePublisher();
-
     this.turnFallback.dispose();
 
     this.clearReconnectingToast();
@@ -415,6 +414,17 @@ export default class ConnectLivekit extends EventEmitter implements IConnectLive
     }
     this.closeLocalTracks();
 
+    // A server-terminated hybrid session cannot recover by emitting another PING.
+    // Stop NATS now even when the private SESSION_ENDED message never arrives.
+    const terminalKey = terminalDisconnectKey(reason);
+    const nats = terminalKey && isHybridMode() ? getNatsConn() : undefined;
+    if (terminalKey && nats) {
+      // endSession owns the native teardown, including a normal voluntary leave.
+      void nats.endSession(terminalKey);
+      return;
+    }
+
+    teardownNativePublisher();
     this._errorState({
       title: i18n.t('notifications.room-disconnected-title'),
       text: this.getDisconnectErrorReasonText(reason),
