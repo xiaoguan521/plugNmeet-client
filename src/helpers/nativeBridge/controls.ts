@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
-export type NativeControlCommand = 'SWITCH_AUDIO_ROUTE' | 'SWITCH_CAMERA' | 'TOGGLE_SCREEN_AUDIO';
+export type NativeControlCommand =
+  | 'SWITCH_AUDIO_ROUTE'
+  | 'SWITCH_CAMERA'
+  | 'TOGGLE_SCREEN_AUDIO'
+  | 'MINIMIZE_MEETING';
 
 export interface NativeControlsState {
   connected: boolean;
@@ -23,9 +27,15 @@ const DEFAULT_STATE: NativeControlsState = {
 };
 
 export const NATIVE_CONTROLS_STATE_EVENT = 'pnm:native-controls-state';
+export const NATIVE_CAPABILITIES_EVENT = 'pnm:native-capabilities-changed';
+
+type NativeCapabilitiesWindow = Window & {
+  __PNM_SUPPORTS_MINIMIZE__?: boolean;
+};
 
 let currentControlsState: NativeControlsState = DEFAULT_STATE;
 const listeners = new Set<() => void>();
+const capabilityListeners = new Set<() => void>();
 
 // Register a module-level listener early so native state pushed before <Header /> mounts is never lost.
 if (typeof window !== 'undefined') {
@@ -39,6 +49,9 @@ if (typeof window !== 'undefined') {
       ...detail,
     };
     listeners.forEach((listener) => listener());
+  });
+  window.addEventListener(NATIVE_CAPABILITIES_EVENT, () => {
+    capabilityListeners.forEach((listener) => listener());
   });
 }
 
@@ -78,4 +91,22 @@ function getSnapshot(): NativeControlsState {
 
 export function useNativeControlsState(): NativeControlsState {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+function subscribeCapabilities(listener: () => void): () => void {
+  capabilityListeners.add(listener);
+  return () => {
+    capabilityListeners.delete(listener);
+  };
+}
+
+function getSupportsMinimizeSnapshot(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  return Boolean((window as NativeCapabilitiesWindow).__PNM_SUPPORTS_MINIMIZE__);
+}
+
+export function useSupportsNativeMinimize(): boolean {
+  return useSyncExternalStore(subscribeCapabilities, getSupportsMinimizeSnapshot, () => false);
 }

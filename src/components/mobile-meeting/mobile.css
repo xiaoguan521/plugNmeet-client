@@ -27,7 +27,7 @@
 :is(.mm-meeting,.mm-overlay) button:not(:disabled):active {filter: brightness(1.22)}
 .mm-icon {display:inline-flex; align-items:center;justify-content:center;width:1.4em;height:1.4em;flex:none}
 .mm-icon > svg {width:100%;height:100%}
-.mm-header, .mm-details, .mm-name, .mm-meta, .mm-all, .mm-all span, .mm-caption,
+.mm-header, .mm-details, .mm-name, .mm-meta, .mm-caption,
 .mm-flip > span, .mm-action, .mm-choice, .mm-sound, .mm-sheet-title, .mm-volume {
   display:flex;align-items:center;
 }
@@ -36,7 +36,7 @@
 .mm-brand,.mm-details > img {width:34px;height:34px;flex:none;border-radius:8px;object-fit:contain}
 .mm-details > img.mm-logo {width:auto;height:28px;max-width:112px;border-radius:0;object-fit:contain}
 .mm-brand {background:url('./shenyue.webp') center/cover}
-.mm-info {min-width:0;display:grid;gap:2px}
+.mm-info {min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
 .mm-name {gap:6px;font-size:16px;line-height:22px}
 .mm-name strong, .mm-meta > span:first-child, .mm-caption b, .mm-sheet-title h2 {
   min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -48,6 +48,10 @@
 .mm-meta {gap:6px;color:var(--mm-soft);font-size:12px;white-space:nowrap}
 .mm-meta > span:first-child:not(:only-child) {border-right:1px solid #46617e;padding-right:10px;margin-right:3px;line-height:1.1}
 .mm-meta .mm-icon {width:16px;height:16px;color:inherit;vertical-align:middle}
+.mm-header-actions {display:flex;align-items:center;gap:6px;flex:none}
+.mm-minimize {min-width:44px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.mm-minimize span {display:inline-flex;align-items:center;justify-content:center;width:34px;height:33px;border-radius:10px;border:1px solid var(--mm-stroke);background:#172539;color:#d6e4f7}
+.mm-minimize .mm-icon {width:17px;height:17px}
 .mm-leave {min-width:56px;min-height:48px;flex:none}
 .mm-leave span, .mm-action.mm-danger {border:1px solid #643744;background:#30202b;color:#ff8588}
 .mm-leave span {display:block;padding:6px 12px;border-radius:10px;line-height:19px}
@@ -67,18 +71,16 @@
 .mm-action:is([aria-pressed=true],.mm-start) {color:#95d5ff;background:#1a3654;border-color:#2e597e;font-size:15px;font-weight:600}
 .mm-action:disabled, .mm-tool:disabled {opacity:.55}
 .mm-members {min-width:0}
-.mm-members-bar {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
-.mm-members-title {display:flex;align-items:center;min-height:40px;font-size:15px;text-align:left;min-width:0}
+.mm-members-bar {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+.mm-members-title {display:flex;align-items:center;min-height:48px;flex:1;font-size:15px;text-align:left;min-width:0}
 .mm-members-actions {display:flex;align-items:center;gap:6px;flex:none}
 .mm-members-toggle,.mm-members-all {
-  display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 8px;
+  display:inline-flex;align-items:center;gap:4px;min-height:48px;padding:0 8px;
   border-radius:8px;font-size:13px;color:var(--mm-soft);white-space:nowrap;
 }
-.mm-members-toggle {background:#172539;border:1px solid #2f425a;color:#d6e4f7}
+.mm-members-toggle {isolation:isolate;color:#d6e4f7;position:relative}
+.mm-members-toggle::before {content:"";position:absolute;inset:7px 0;z-index:-1;background:#172539;border:1px solid #2f425a;border-radius:8px;pointer-events:none}
 .mm-members-toggle .mm-icon,.mm-members-all .mm-icon {width:14px;height:14px}
-.mm-all {width:100%;justify-content:space-between;min-height:48px;padding-bottom:4px;font-size:15px}
-.mm-all span {gap:10px;font-size:13px;color:var(--mm-soft)}
-.mm-all .mm-icon {width:14px}
 .mm-strip,.mm-gallery {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mm-strip {height:clamp(100px,min(39.5cqw,19cqh),175px)}
 .mm-strip .mm-tile:last-child {grid-column:3}
@@ -195,7 +197,11 @@
 .mm-side {height:min(82%,780px);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .mm-side .mm-sheet-body {flex:1;overflow:hidden}
 .mm-side .side-panel-bg-color {background:#142135}
-.mm-side .message-form textarea {font-size:16px}
+.mm-side #message-textarea,.mm-side .search-participants-wrap input {font-size:16px;min-width:0}
+.mm-side #message-textarea + button,.mm-side .top-chat-header button {min-width:48px;min-height:48px}
+.mm-side .top-chat-header,.mm-side .chat-tabs > button {min-height:48px}
+.mm-side .top > div {margin-inline-end:48px}
+.mm-side .top button,.mm-side .top-chat-header button,.mm-side .side-panel-bg-color>button {justify-content:center;color:#d6e4f7}
 .mm-side .left {min-width:0}
 .mm-side .left p {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mm-side .icon-wrapper:has(button[id^=headlessui-menu-button]) {width:48px;height:48px}
@@ -204,6 +210,7 @@
 .mm-viewer [role=toolbar] button {min-width:48px;min-height:48px;width:auto}
 @container meeting (max-width:355px) {
   .mm-header,.mm-details {gap:7px}
+  .mm-details > img.mm-logo {height:23px;max-width:82px}
   .mm-name {font-size:15px}
   .mm-meta {font-size:11px}
   .mm-share-controls .mm-action {font-size:13px;gap:5px}
@@ -227,7 +234,6 @@
   .mm-stage {grid-template-columns:minmax(0,1fr) minmax(250px,38%);grid-template-rows:1fr;gap:12px;padding-bottom:8px}
   .mm-stage[data-members-hidden="true"] {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px}
   .mm-members {display:flex;flex-direction:column;justify-content:center;min-height:0}
-  .mm-members[data-hidden="true"] .mm-members-bar {min-height:34px}
   .mm-strip {height:clamp(100px,29cqh,130px)}
   .mm-caption {font-size:11px;padding:22px 5px 6px}
   .mm-present {gap:6px}

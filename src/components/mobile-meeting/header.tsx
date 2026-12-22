@@ -13,6 +13,7 @@ import { ConnectionStatusPanel } from '../header/connectionStatus';
 import DurationView from '../header/durationView';
 import EndMeetingButton from '../footer/icons/endMeeting';
 import InviteParticipantModal from '../participants/inviteParticipantModal';
+import { sendNativeControl, useSupportsNativeMinimize } from '../../helpers/nativeBridge/controls';
 import { useMeeting } from './context';
 import { Icon } from './icons';
 import { duration } from './model';
@@ -50,6 +51,7 @@ export function MobileHeader() {
   const people = useVisiblePeople();
   const hosts = people.filter((p) => p.isAdmin && !p.waitForApproval).map((p) => p.name);
   const configured = getConfigValue('customLogo', '', 'CUSTOM_LOGO');
+  const canMinimize = useSupportsNativeMinimize();
   const brand = getConfigValue<string>('companyName', '');
   const logo = useLogo();
   const name = room.metadata?.roomTitle;
@@ -97,8 +99,23 @@ export function MobileHeader() {
             </span>
           </span>
         </button>
-        <BackToMainBtn />
-        <EndMeetingButton mobile />
+        <div className="mm-header-actions">
+          <BackToMainBtn />
+          {canMinimize && (
+            <button
+              type="button"
+              className="mm-minimize"
+              onClick={() => sendNativeControl('MINIMIZE_MEETING')}
+              aria-label="最小化会议"
+              title="最小化"
+            >
+              <span>
+                <Icon name="minimize" />
+              </span>
+            </button>
+          )}
+          <EndMeetingButton mobile />
+        </div>
       </header>
       <div hidden>
         <DurationView />
