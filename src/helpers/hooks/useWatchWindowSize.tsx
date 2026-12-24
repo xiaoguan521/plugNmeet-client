@@ -14,17 +14,24 @@ import { store, useAppDispatch } from '../../store';
 import { updateUserDeviceType } from '../../store/slices/sessionSlice';
 import { UserDeviceType } from '../../store/slices/interfaces/session';
 import { triggerRefreshWhiteboard } from '../../store/slices/whiteboard';
+import { NATIVE_CAPABILITIES_EVENT } from '../nativeBridge/controls';
 
 const RESIZE_DEBOUNCE_DELAY_MS = 150;
 const SCREEN_HEIGHT_DEBOUNCE_DELAY_MS = 500;
 const SIDE_PANEL_BREAKPOINT_PX = 1024;
-// Distinguishes unfolded foldables & tablets (both sides >= 600px) from regular phones even in landscape.
+// Distinguishes unfolded foldables & tablets (viewport width & screen short side >= 600px)
+// from regular phones (even in landscape) without being affected by soft-keyboard height changes.
 const FOLDABLE_TABLET_MIN_SIDE_PX = 600;
 
-const resolveSmallDeviceType = (width: number, height: number): UserDeviceType =>
-  Math.min(width, height) >= FOLDABLE_TABLET_MIN_SIDE_PX
+const resolveSmallDeviceType = (width: number, height: number): UserDeviceType => {
+  const screenW = window.screen?.width ?? 0;
+  const screenH = window.screen?.height ?? 0;
+  const shortSide =
+    screenW > 0 && screenH > 0 ? Math.min(screenW, screenH) : Math.min(width, height);
+  return width >= FOLDABLE_TABLET_MIN_SIDE_PX && shortSide >= FOLDABLE_TABLET_MIN_SIDE_PX
     ? UserDeviceType.TABLET
     : UserDeviceType.MOBILE;
+};
 
 const useWatchWindowSize = (currentRoom: Room | undefined) => {
   const dispatch = useAppDispatch();
@@ -76,6 +83,7 @@ const useWatchWindowSize = (currentRoom: Room | undefined) => {
       debouncedDispatchWidth(width);
 
       const activeSidePanel = store.getState().bottomIconsActivity.activeSidePanel;
+      const widthChanged = width !== prevWidthRef.current;
 
       if (
         prevWidthRef.current >= SIDE_PANEL_BREAKPOINT_PX &&
@@ -86,7 +94,8 @@ const useWatchWindowSize = (currentRoom: Room | undefined) => {
       }
       prevWidthRef.current = width;
 
-      if (isSmallDeviceRef.current && width > 0 && height > 0) {
+      // Skip height-only resizes (soft keyboard open/close) to avoid layout flicker on unfolded foldables.
+      if (isSmallDeviceRef.current && widthChanged && width > 0 && height > 0) {
         const nextType = resolveSmallDeviceType(width, height);
         if (store.getState().session.userDeviceType !== nextType) {
           dispatch(updateUserDeviceType(nextType));
@@ -168,7 +177,25 @@ const useWatchWindowSize = (currentRoom: Room | undefined) => {
       void noSleepRef.current.enable();
     }
 
+    const onCapabilitiesChanged = () => {
+      if (isSmallDeviceRef.current) return;
+      const injected = Boolean(
+        (window as Window & { __PNM_MOBILE_SDK__?: boolean }).__PNM_MOBILE_SDK__,
+      );
+      if (!injected) return;
+      isSmallDeviceRef.current = true;
+      const nextType = resolveSmallDeviceType(window.innerWidth, window.innerHeight);
+      if (store.getState().session.userDeviceType !== nextType) {
+        dispatch(updateUserDeviceType(nextType));
+      }
+      const typeClass = nextType === UserDeviceType.TABLET ? 'is-tablet' : 'is-mobile';
+      setDeviceClass(osClassRef.current ? `${typeClass} ${osClassRef.current}` : typeClass);
+    };
+
+    window.addEventListener(NATIVE_CAPABILITIES_EVENT, onCapabilitiesChanged);
+
     return () => {
+      window.removeEventListener(NATIVE_CAPABILITIES_EVENT, onCapabilitiesChanged);
       noSleepRef.current?.disable();
     };
   }, [dispatch]);
