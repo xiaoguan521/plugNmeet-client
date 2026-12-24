@@ -18,11 +18,20 @@ import { triggerRefreshWhiteboard } from '../../store/slices/whiteboard';
 const RESIZE_DEBOUNCE_DELAY_MS = 150;
 const SCREEN_HEIGHT_DEBOUNCE_DELAY_MS = 500;
 const SIDE_PANEL_BREAKPOINT_PX = 1024;
+// Distinguishes unfolded foldables & tablets (both sides >= 600px) from regular phones even in landscape.
+const FOLDABLE_TABLET_MIN_SIDE_PX = 600;
+
+const resolveSmallDeviceType = (width: number, height: number): UserDeviceType =>
+  Math.min(width, height) >= FOLDABLE_TABLET_MIN_SIDE_PX
+    ? UserDeviceType.TABLET
+    : UserDeviceType.MOBILE;
 
 const useWatchWindowSize = (currentRoom: Room | undefined) => {
   const dispatch = useAppDispatch();
   const noSleepRef = useRef<NoSleep | null>(null);
   const prevWidthRef = useRef(window.innerWidth);
+  const isSmallDeviceRef = useRef(false);
+  const osClassRef = useRef('');
 
   const [deviceClass, setDeviceClass] = useState<string>('');
   const [orientationClass, setOrientationClass] = useState<string>('landscape-device');
@@ -76,6 +85,15 @@ const useWatchWindowSize = (currentRoom: Room | undefined) => {
         dispatch(setActiveSidePanel(null));
       }
       prevWidthRef.current = width;
+
+      if (isSmallDeviceRef.current && width > 0 && height > 0) {
+        const nextType = resolveSmallDeviceType(width, height);
+        if (store.getState().session.userDeviceType !== nextType) {
+          dispatch(updateUserDeviceType(nextType));
+          const typeClass = nextType === UserDeviceType.TABLET ? 'is-tablet' : 'is-mobile';
+          setDeviceClass(osClassRef.current ? `${typeClass} ${osClassRef.current}` : typeClass);
+        }
+      }
     };
 
     const resizeObserver = new ResizeObserver((entries) => {
@@ -113,26 +131,31 @@ const useWatchWindowSize = (currentRoom: Room | undefined) => {
     const isIpad = /Macintosh/i.test(window.navigator.userAgent) && navigator.maxTouchPoints > 1;
 
     const classes: string[] = [];
-    let isSmallDevice = false;
+    const isMobileSdk = Boolean(
+      (window as Window & { __PNM_MOBILE_SDK__?: boolean }).__PNM_MOBILE_SDK__,
+    );
+    const isSmallDevice = Boolean(isIpad || md.tablet() || md.mobile() || isMobileSdk);
+    isSmallDeviceRef.current = isSmallDevice;
 
-    if (isIpad || md.tablet()) {
-      classes.push('is-tablet');
-      isSmallDevice = true;
-      dispatch(updateUserDeviceType(UserDeviceType.TABLET));
-    } else if (md.mobile()) {
-      classes.push('is-mobile');
-      isSmallDevice = true;
-      dispatch(updateUserDeviceType(UserDeviceType.MOBILE));
+    const os = md.os();
+    let osClass = '';
+    if (os === 'AndroidOS') {
+      osClass = 'is-android';
+    } else if (os === 'iOS' || os === 'iPadOS' || (!os && isIpad)) {
+      osClass = 'is-ios';
+    }
+    osClassRef.current = osClass;
+
+    if (isSmallDevice) {
+      const initialType = resolveSmallDeviceType(window.innerWidth, window.innerHeight);
+      dispatch(updateUserDeviceType(initialType));
+      classes.push(initialType === UserDeviceType.TABLET ? 'is-tablet' : 'is-mobile');
     } else {
       classes.push('is-pc');
     }
 
-    const os = md.os();
-
-    if (os === 'AndroidOS') {
-      classes.push('is-android');
-    } else if (os === 'iOS' || os === 'iPadOS' || (!os && isIpad)) {
-      classes.push('is-ios');
+    if (osClass) {
+      classes.push(osClass);
     }
 
     setDeviceClass(classes.join(' '));
