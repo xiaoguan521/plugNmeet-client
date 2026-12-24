@@ -11,6 +11,7 @@ import { useAppSelector } from '../../store';
 import { getMediaServerConn } from '../../helpers/livekit/utils';
 import { CurrentConnectionEvents } from '../../helpers/livekit/types';
 import { NATIVE_BRIDGE_EVENT, sendNativeControl } from '../../helpers/nativeBridge';
+import { useIsNativeMobileSdk } from '../../helpers/nativeBridge/controls';
 import useScreenshare from '../footer/icons/hooks/useScreenshare';
 import { useMeeting } from './context';
 import { Icon } from './icons';
@@ -299,7 +300,9 @@ export function Presentation({
   const remote =
     !own &&
     ((sharing.isActive && sharing.sharedBy !== id) || [...tracks.keys()].some((key) => key !== id));
-  const supported = hybrid || typeof navigator.mediaDevices?.getDisplayMedia === 'function';
+  const isNativeMobileSdk = useIsNativeMobileSdk();
+  const supported =
+    hybrid || (!isNativeMobileSdk && typeof navigator.mediaDevices?.getDisplayMedia === 'function');
   const reason =
     !isScreenShareAllowed || isLocked
       ? '仅主持人或演示者可以共享屏幕'

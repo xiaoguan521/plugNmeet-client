@@ -30,6 +30,7 @@ export const NATIVE_CONTROLS_STATE_EVENT = 'pnm:native-controls-state';
 export const NATIVE_CAPABILITIES_EVENT = 'pnm:native-capabilities-changed';
 
 type NativeCapabilitiesWindow = Window & {
+  __PNM_MOBILE_SDK__?: boolean;
   __PNM_SUPPORTS_MINIMIZE__?: boolean;
 };
 
@@ -109,4 +110,15 @@ function getSupportsMinimizeSnapshot(): boolean {
 
 export function useSupportsNativeMinimize(): boolean {
   return useSyncExternalStore(subscribeCapabilities, getSupportsMinimizeSnapshot, () => false);
+}
+
+function getIsNativeMobileSdkSnapshot(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  return Boolean((window as NativeCapabilitiesWindow).__PNM_MOBILE_SDK__);
+}
+
+export function useIsNativeMobileSdk(): boolean {
+  return useSyncExternalStore(subscribeCapabilities, getIsNativeMobileSdkSnapshot, () => false);
 }
