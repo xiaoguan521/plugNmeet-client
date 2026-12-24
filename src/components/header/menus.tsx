@@ -1,12 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { MenuItem, MenuItems } from '@headlessui/react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppDispatch, useAppSelector } from '../../store';
 import {
+  addUserNotification,
   updateShowKeyboardShortcutsModal,
   updateShowRoomSettingsModal,
 } from '../../store/slices/roomSettingsSlice';
+import {
+  canUseMeetingFullscreen,
+  isMeetingFullscreen,
+  subscribeMeetingFullscreen,
+  toggleMeetingFullscreen,
+} from '../../helpers/meetingFullscreen';
 import { getConnectionQualityColor } from '../../helpers/utils';
 import { ConnectionStatusPanel } from './connectionStatus';
 
@@ -18,6 +25,7 @@ interface IHeaderMenusProps {
 const HeaderMenus = ({ onOpenAlert, onOpenExportHub }: IHeaderMenusProps) => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
+  const fullscreen = useSyncExternalStore(subscribeMeetingFullscreen, isMeetingFullscreen);
 
   const isBreakoutRoom = useAppSelector(
     (state) => !!state.session.currentRoom.metadata?.isBreakoutRoom,
@@ -79,6 +87,27 @@ const HeaderMenus = ({ onOpenAlert, onOpenExportHub }: IHeaderMenusProps) => {
           )}
         </div>
       </MenuItem>
+      {canUseMeetingFullscreen() && (
+        <MenuItem>
+          <button
+            type="button"
+            className="h-9 md:h-10 w-full cursor-pointer flex items-center hover:bg-Gray-50 dark:hover:bg-dark-secondary2 data-[focus]:bg-Gray-50 dark:data-[focus]:bg-dark-secondary2 text-sm gap-2 leading-none font-medium text-Gray-950 dark:text-white px-2 md:px-3 rounded-lg transition-all duration-300 relative"
+            onClick={() => {
+              void toggleMeetingFullscreen().catch(() => {
+                dispatch(
+                  addUserNotification({
+                    message: t('header.menus.fullscreen-failed'),
+                    typeOption: 'warning',
+                  }),
+                );
+              });
+            }}
+          >
+            <i className="pnm-fullscreen text-primary-color dark:text-Blue2-500 text-base me-2 transition ease-in" />
+            {fullscreen ? t('footer.labels.exit-fullscreen') : t('header.menus.enter-fullscreen')}
+          </button>
+        </MenuItem>
+      )}
       <MenuItem>
         <button
           type="button"

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 let bypassLeaveGuard = false;
 
-interface HostBridgeWindow extends Window {
+export interface HostBridgeWindow extends Window {
   __PNM_ELECTRON_SDK__?: boolean;
   __PNM_MOBILE_SDK__?: boolean;
   __PNM_ALLOW_WINDOW_CLOSE__?: boolean;
@@ -11,6 +11,9 @@ interface HostBridgeWindow extends Window {
     closeMeeting?: () => void;
   };
 }
+
+export const isMeetingSdkWindow = (win: HostBridgeWindow) =>
+  Boolean(win.__PNM_ELECTRON_SDK__ || win.__PNM_MOBILE_SDK__);
 
 /**
  * Mark the current unload/navigation as intentional (e.g. clicking Leave/End
@@ -21,11 +24,36 @@ export const suppressLeaveGuard = () => {
   bypassLeaveGuard = true;
 };
 
+export interface CloseMeetingWindowOptions {
+  /**
+   * Whether a regular desktop browser tab is allowed to auto-close (e.g. skip
+   * when a logoutUrl redirect or breakout-room return is expected, or on
+   * non-desktop / recorder sessions).
+   */
+  allowBrowserClose?: boolean;
+}
+
+const isDesktopBrowserTab = (win: HostBridgeWindow) => {
+  if (typeof navigator === 'undefined') {
+    return false;
+  }
+  return (
+    win.top === win &&
+    !win.PnmNative &&
+    !win.ReactNativeWebView &&
+    !(navigator.maxTouchPoints > 0 && /Macintosh/i.test(navigator.userAgent)) &&
+    !/\b(Electron|Android|Mobile|iPhone|iPad|iPod|OpenHarmony|HarmonyOS)\b/i.test(
+      navigator.userAgent,
+    )
+  );
+};
+
 /**
  * Mark the window as safe to close and close/notify the native host when running
- * inside the PlugNmeet Electron SDK popup window or Mobile SDK (Android/iOS/HarmonyOS).
+ * inside the PlugNmeet Electron SDK popup window, Mobile SDK (Android/iOS/HarmonyOS),
+ * or a regular desktop browser tab when allowed.
  */
-export const requestCloseDesktopMeetingWindow = () => {
+export const requestCloseDesktopMeetingWindow = (options?: CloseMeetingWindowOptions) => {
   suppressLeaveGuard();
   if (typeof window === 'undefined') {
     return;
@@ -45,6 +73,14 @@ export const requestCloseDesktopMeetingWindow = () => {
     } else {
       window.close();
     }
+    return;
+  }
+
+  if (options?.allowBrowserClose !== false && isDesktopBrowserTab(win)) {
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    }
+    window.close();
   }
 };
 

@@ -138,6 +138,9 @@
     "room-screen-share-audio-volume": "Screen Share Audio",
     "menus": {
       "settings": "Settings",
+      "enter-fullscreen": "Enter Fullscreen",
+      "fullscreen-prompt": "Click to enter fullscreen meeting mode",
+      "fullscreen-failed": "Could not switch fullscreen mode. Try again or check site permissions.",
       "keyboard-shortcuts": "Keyboard Shortcuts",
       "export": "Export Session Data",
       "menu": "Menu",

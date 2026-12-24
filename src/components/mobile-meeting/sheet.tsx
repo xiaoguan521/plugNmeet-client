@@ -32,7 +32,13 @@ export function Sheet({ title, children, close, done, open = true, side }: Props
   }, [side]);
 
   return (
-    <Dialog open={open} onClose={close} unmount={false} className="mm-overlay" aria-label={title}>
+    <Dialog
+      open={open}
+      onClose={close}
+      unmount={false}
+      className="mm-overlay dark"
+      aria-label={title}
+    >
       <div className="mm-shade" ref={ref}>
         <DialogPanel className={'mm-sheet' + (side ? ' mm-side' : '')}>
           <div

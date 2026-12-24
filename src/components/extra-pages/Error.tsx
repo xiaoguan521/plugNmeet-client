@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  isMeetingSdkWindow,
+  requestCloseDesktopMeetingWindow,
+} from '../../helpers/hooks/useLeaveGuard';
 
 export interface IErrorPageProps {
   title: string;
@@ -22,6 +26,10 @@ const ErrorPage = ({ title, text, variant = 'error' }: IErrorPageProps) => {
   }, []);
 
   const handleCloseWindow = () => {
+    if (isMeetingSdkWindow(window)) {
+      requestCloseDesktopMeetingWindow();
+      return;
+    }
     window.close();
     // Browsers block window.close() on tabs not opened by script; show a gentle hint if still open.
     if (closeHintTimerRef.current !== undefined) {

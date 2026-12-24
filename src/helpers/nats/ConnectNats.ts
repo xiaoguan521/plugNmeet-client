@@ -362,7 +362,17 @@ export default class ConnectNats {
       teardownNativePublisher();
 
       // Immediately update UI and stop new messages
-      this.setErrorStatus(i18n.t('notifications.room-disconnected-title'), i18n.t(msg));
+      const isExpectedEnd =
+        msg === 'notifications.user-logged-out' ||
+        msg === 'notifications.room-ended' ||
+        msg === 'notifications.room-disconnected-room-ended';
+      const normalizedMsg =
+        msg === 'notifications.room-ended' ? 'notifications.room-disconnected-room-ended' : msg;
+      this.setErrorStatus(
+        i18n.t('notifications.room-disconnected-title'),
+        i18n.t(normalizedMsg),
+        isExpectedEnd ? 'info' : 'error',
+      );
       this.messageQueue.setIsConnected(false);
       this._setRoomConnectionStatusState('disconnected');
 
@@ -433,11 +443,12 @@ export default class ConnectNats {
     return this._endSessionPromise;
   };
 
-  public setErrorStatus(title: string, reason: string) {
+  public setErrorStatus(title: string, reason: string, variant: 'info' | 'error' = 'error') {
     this._setRoomConnectionStatusState('error');
     this._setErrorState({
       title: title,
       text: reason,
+      variant,
     });
   }
 

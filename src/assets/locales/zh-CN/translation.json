@@ -139,6 +139,9 @@
     "room-screen-share-audio-volume": "屏幕共享音量",
     "menus": {
       "settings": "设置",
+      "enter-fullscreen": "进入全屏",
+      "fullscreen-prompt": "点击进入全屏会议模式",
+      "fullscreen-failed": "浏览器未能切换全屏，请重试或检查网站权限。",
       "keyboard-shortcuts": "键盘快捷键",
       "export": "导出会议数据",
       "menu": "菜单",

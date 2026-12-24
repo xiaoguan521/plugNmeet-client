@@ -23,6 +23,7 @@ import useWatchWindowSize from '../../helpers/hooks/useWatchWindowSize';
 import useWatchVisibilityChange from '../../helpers/hooks/useWatchVisibilityChange';
 import useThemeSettings from '../../helpers/hooks/useThemeSettings';
 import useLeaveGuard from '../../helpers/hooks/useLeaveGuard';
+import { startMeetingFullscreen } from '../../helpers/meetingFullscreen';
 import { IConnectLivekit } from '../../helpers/livekit/types';
 import { isUserRecorder } from '../../helpers/utils';
 import { startNatsConn } from '../../helpers/nats';
@@ -56,15 +57,17 @@ const App = () => {
   useWatchVisibilityChange();
   const { deviceClass, orientationClass } = useWatchWindowSize(currentMediaServerConn?.room);
   useThemeSettings();
-  useLeaveGuard(
-    isAppReady &&
-      !loading &&
-      !error &&
-      roomConnectionStatus !== 'disconnected' &&
-      roomConnectionStatus !== 'error' &&
-      roomConnectionStatus !== 'insert-e2ee-key' &&
-      !isUserRecorder(openConnInfo?.userId ?? ''),
-  );
+  const meetingActive =
+    !error &&
+    roomConnectionStatus !== 'disconnected' &&
+    roomConnectionStatus !== 'error' &&
+    roomConnectionStatus !== 'insert-e2ee-key' &&
+    !isUserRecorder(openConnInfo?.userId ?? '');
+  useLeaveGuard(isAppReady && !loading && meetingActive);
+
+  useEffect(() => {
+    if (openConnInfo && openConn && meetingActive) return startMeetingFullscreen();
+  }, [openConnInfo, openConn, meetingActive]);
 
   useEffect(() => {
     // make sure we're using correct body dir

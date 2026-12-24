@@ -12,6 +12,7 @@ const ExportHub = lazy(() => import('../export-hub'));
 import DurationView from './durationView';
 import HeaderLogo from './headerLogo';
 import { getNatsConn } from '../../helpers/nats';
+import { isDefaultEnglishRoomTitle, isValidHttpUrl } from '../../helpers/utils';
 import { requestCloseDesktopMeetingWindow } from '../../helpers/hooks/useLeaveGuard';
 import { notifyHostVoluntaryLeave } from '../participants/inviteService';
 import { HeaderMenuIcon } from '../../assets/Icons/HeaderMenuIcon';
@@ -24,8 +25,8 @@ import { APP_LAYOUT_CLASSES } from '../../helpers/dimensions';
 import { UserDeviceType } from '../../store/slices/interfaces/session';
 import { useMobileOrientationToggle } from '../../helpers/hooks/useMobileOrientation';
 import { RotateScreenIconSVG } from '../../assets/Icons/RotateScreenIconSVG';
-import { isDefaultEnglishRoomTitle } from '../../helpers/utils';
 import NativeHeaderControls from './nativeControls';
+import { sendNativeControl, useSupportsNativeMinimize } from '../../helpers/nativeBridge/controls';
 
 const Header = () => {
   const roomTitle = useAppSelector((state) => state.session.currentRoom.metadata?.roomTitle);
@@ -39,6 +40,7 @@ const Header = () => {
   );
   const isRecorder = store.getState().session.currentUser?.isRecorder;
   const isMobile = userDeviceType === UserDeviceType.MOBILE;
+  const canMinimize = useSupportsNativeMinimize();
   const { isForcedLandscape, toggleOrientation } = useMobileOrientationToggle();
 
   const { t } = useTranslation();
@@ -67,8 +69,15 @@ const Header = () => {
         await notifyHostVoluntaryLeave(session.token);
       }
       const conn = getNatsConn();
+      const meta = session.currentRoom.metadata;
+      const hasLogoutUrl = !!(meta?.logoutUrl && isValidHttpUrl(meta.logoutUrl));
+      const allowBrowserClose =
+        session.userDeviceType === UserDeviceType.DESKTOP &&
+        !session.currentUser?.isRecorder &&
+        !meta?.isBreakoutRoom &&
+        !hasLogoutUrl;
       await conn.endSession('notifications.user-logged-out');
-      requestCloseDesktopMeetingWindow();
+      requestCloseDesktopMeetingWindow({ allowBrowserClose });
     };
     setModalText(t('header.menus.alert.logout'));
     setOnConfirm(() => confirm);
@@ -101,6 +110,27 @@ const Header = () => {
             <BackToMainBtn />
             <DurationView />
             <NativeHeaderControls />
+            {canMinimize && (
+              <button
+                type="button"
+                onClick={() => sendNativeControl('MINIMIZE_MEETING')}
+                aria-label="最小化会议"
+                title="最小化"
+                className="relative shrink-0 w-7 md:w-8 h-7 md:h-8 flex items-center justify-center rounded-lg cursor-pointer transition-colors text-gray-700 dark:text-gray-200 hover:bg-Gray-100 dark:hover:bg-white/10 focus-ring"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="w-4 h-4"
+                >
+                  <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
+                </svg>
+              </button>
+            )}
             {isMobile && (
               <button
                 type="button"

@@ -8,6 +8,7 @@ import { useAppSelector } from '../../../store';
 import { participantsSelector } from '../../../store/slices/participantSlice';
 import { UserDeviceType } from '../../../store/slices/interfaces/session';
 import { useMobileOrientationToggle } from '../../../helpers/hooks/useMobileOrientation';
+import { isMeetingFullscreen } from '../../../helpers/meetingFullscreen';
 import { LoadingIcon } from '../../../assets/Icons/Loading';
 import { RotateScreenIconSVG } from '../../../assets/Icons/RotateScreenIconSVG';
 
@@ -154,7 +155,7 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
     };
     const onExitImmersive = () => {
       setIsFullscreen(false);
-      if (document.fullscreenElement) {
+      if (document.fullscreenElement && !isMeetingFullscreen()) {
         document.exitFullscreen().catch(() => {});
       }
     };
@@ -249,7 +250,7 @@ const VideoElm = ({ track, userId }: IVideoElmProps) => {
       return;
     }
 
-    if (!document.fullscreenElement) {
+    if (!document.fullscreenElement || isMeetingFullscreen()) {
       const target = containerRef.current ?? videoRef.current;
       if (target?.requestFullscreen) {
         target.requestFullscreen().catch((err) => {

@@ -7,6 +7,7 @@ import PinWebcam from './pinWebcam';
 import MicStatus from './micStatus';
 import ConnectionStatus from './connectionStatus';
 import { sleep } from '../../../../helpers/utils';
+import { isMeetingFullscreen } from '../../../../helpers/meetingFullscreen';
 import UserAvatar from '../../../../helpers/ui/userAvatar';
 import { useAppSelector } from '../../../../store';
 import {
@@ -42,7 +43,7 @@ const VideoComponent = ({
   });
 
   const fullScreen = async () => {
-    if (!document.fullscreenElement) {
+    if (!document.fullscreenElement || isMeetingFullscreen()) {
       videoRef?.current?.requestFullscreen().catch((err) => {
         alert(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
       });

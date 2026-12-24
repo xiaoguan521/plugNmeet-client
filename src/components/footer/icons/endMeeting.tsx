@@ -9,6 +9,8 @@ import RadioOptions from '../../../helpers/ui/radioOptions';
 import { store, useAppSelector } from '../../../store';
 import sendAPIRequest from '../../../helpers/api/plugNmeetAPI';
 import { getNatsConn } from '../../../helpers/nats';
+import { isValidHttpUrl } from '../../../helpers/utils';
+import { UserDeviceType } from '../../../store/slices/interfaces/session';
 import { requestCloseDesktopMeetingWindow } from '../../../helpers/hooks/useLeaveGuard';
 import { notifyHostVoluntaryLeave } from '../../participants/inviteService';
 import Modal from '../../../helpers/ui/modal';
@@ -45,6 +47,18 @@ const EndMeetingButton = ({ mobile = false }: { mobile?: boolean }) => {
     setIsOpen(true);
   }, [isAdmin, t]);
 
+  const shouldAutoCloseBrowserTab = useCallback(() => {
+    const session = store.getState().session;
+    const meta = session.currentRoom.metadata;
+    const hasLogoutUrl = !!(meta?.logoutUrl && isValidHttpUrl(meta.logoutUrl));
+    return (
+      session.userDeviceType === UserDeviceType.DESKTOP &&
+      !session.currentUser?.isRecorder &&
+      !meta?.isBreakoutRoom &&
+      !hasLogoutUrl
+    );
+  }, []);
+
   const handleLeave = useCallback(async () => {
     if (isBusy) {
       return;
@@ -63,10 +77,10 @@ const EndMeetingButton = ({ mobile = false }: { mobile?: boolean }) => {
     } finally {
       setIsBusy(false);
       setIsOpen(false);
-      requestCloseDesktopMeetingWindow();
+      requestCloseDesktopMeetingWindow({ allowBrowserClose: shouldAutoCloseBrowserTab() });
     }
     // oxlint-disable-next-line react/memo-dependencies
-  }, [isBusy, isAdmin, conn, mobile]);
+  }, [isBusy, isAdmin, conn, mobile, shouldAutoCloseBrowserTab]);
 
   const handleEndMeeting = useCallback(async () => {
     if (mobile && !store.getState().session.currentUser?.metadata?.isAdmin) return;
@@ -102,10 +116,10 @@ const EndMeetingButton = ({ mobile = false }: { mobile?: boolean }) => {
         toast.dismiss(id);
         setIsOpen(false);
         await Promise.race([
-          conn.endSession('notifications.room-ended'),
+          conn.endSession('notifications.room-disconnected-room-ended'),
           new Promise<void>((resolve) => setTimeout(resolve, 500)),
         ]);
-        requestCloseDesktopMeetingWindow();
+        requestCloseDesktopMeetingWindow({ allowBrowserClose: shouldAutoCloseBrowserTab() });
       }
     } catch (err) {
       const errMsg = err instanceof Error && err.message ? err.message : t('notifications.error');
@@ -119,7 +133,7 @@ const EndMeetingButton = ({ mobile = false }: { mobile?: boolean }) => {
       setIsBusy(false);
     }
     // oxlint-disable-next-line react/memo-dependencies
-  }, [isBusy, roomId, conn, t, mobile]);
+  }, [isBusy, roomId, conn, t, mobile, shouldAutoCloseBrowserTab]);
 
   const isBreakoutRoom = useAppSelector(
     (state) => !!state.session.currentRoom.metadata?.isBreakoutRoom,

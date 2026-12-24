@@ -19,6 +19,7 @@ import { getMediaServerConn } from '../../helpers/livekit/utils';
 import { MobileContext } from '../mobile-meeting/context';
 import { Sheet } from '../mobile-meeting/sheet';
 import ActiveSpeakers from '../active-speakers';
+import FullscreenPromptBanner from '../app/fullscreenPromptBanner';
 import MainView from './mainView';
 import PollsComponent from '../polls';
 import ChatComponent from '../chat';
@@ -213,6 +214,7 @@ const MainArea = () => {
           {isNatsServerConnected && (
             <>
               <div className="absolute top-2 start-1/2 ltr:-translate-x-1/2 rtl:translate-x-1/2 z-[9999] pointer-events-none w-full [will-change:transform] [backface-visibility:hidden]">
+                <FullscreenPromptBanner />
                 <ActiveSpeakers activeSidePanel={activeSidePanel} />
               </div>
               <MainView
